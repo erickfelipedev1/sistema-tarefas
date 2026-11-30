@@ -19,6 +19,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ClipboardListIcon,
+  FileBadgeIcon,
   FileTextIcon,
   FolderIcon,
   ImageIcon,
@@ -43,7 +44,13 @@ import type { Project } from "@/lib/types";
 
 const SECOES: {
   titulo: string | null;
-  itens: { href: string; label: string; icon: (props: { className?: string }) => JSX.Element }[];
+  itens: {
+    href: string;
+    label: string;
+    icon: (props: { className?: string }) => JSX.Element;
+    // Só aparece pra quem tem a permissão (o banco também barra).
+    soTalentos?: boolean;
+  }[];
 }[] = [
   {
     titulo: null,
@@ -56,6 +63,7 @@ const SECOES: {
       { href: "/agente", label: "Agente de IA", icon: BotIcon },
       { href: "/atualizacoes", label: "Atualizações", icon: RefreshIcon },
       { href: "/ressarcimento", label: "Ressarcimento", icon: WalletIcon },
+      { href: "/talentos", label: "Banco de Talentos", icon: FileBadgeIcon, soTalentos: true },
       { href: "/lixeira", label: "Lixeira", icon: Trash2Icon },
     ],
   },
@@ -90,6 +98,7 @@ const SECOES: {
 export default function Sidebar({
   currentUserId,
   verTudo = false,
+  veTalentos = false,
   userLabel,
   userCargo,
   userName,
@@ -101,6 +110,7 @@ export default function Sidebar({
   // Quem tem "ve_tudo" (hoje só a Emily) não filtra nada no menu — vê o
   // projeto de todo mundo assim que é criado.
   verTudo?: boolean;
+  veTalentos?: boolean;
   userLabel: string;
   userCargo: string | null;
   userName: string | null;
@@ -243,7 +253,7 @@ export default function Sidebar({
               </p>
             )}
             <div className="space-y-1">
-              {secao.itens.map((item) => {
+              {secao.itens.filter((item) => !item.soTalentos || veTalentos).map((item) => {
                 const active = pathname.startsWith(item.href);
                 const badgeCount = item.href === "/chat" ? totalUnread : 0;
                 const showBadge = badgeCount > 0;

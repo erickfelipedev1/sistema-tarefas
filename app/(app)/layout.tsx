@@ -68,6 +68,7 @@ export default async function AppLayout({
       <AppShell
         currentUserId={user.id}
         verTudo={verTudo}
+        veTalentos={profile.ve_talentos === true}
         userLabel={userLabel}
         userName={(profile.name as string | null) ?? null}
         avatarUrl={(profile.avatar_url as string | null) ?? null}

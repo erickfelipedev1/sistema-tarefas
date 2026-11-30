@@ -17,6 +17,7 @@ export default function AppShell({
   children,
   currentUserId,
   verTudo = false,
+  veTalentos = false,
   userLabel,
   userName,
   userCargo,
@@ -26,6 +27,8 @@ export default function AppShell({
   children: React.ReactNode;
   currentUserId: string;
   verTudo?: boolean;
+  // Mostra o Banco de Talentos no menu (profiles.ve_talentos, migration 0137).
+  veTalentos?: boolean;
   userLabel: string;
   userName: string | null;
   userCargo: string | null;
@@ -37,6 +40,7 @@ export default function AppShell({
   const sidebarProps = {
     currentUserId,
     verTudo,
+    veTalentos,
     userLabel,
     userName,
     userCargo,
