@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-01",
+    area: "Posts",
+    titulo: "Escolher as imagens do PDF",
+    texto: "O Baixar em PDF do carrossel agora mostra as imagens em miniatura, todas marcadas: desmarque as que não devem ir e clique em Gerar PDF. O PDF sai na ordem do carrossel, só com as marcadas. Pedido da Ana Clara.",
+  },
+  {
     data: "2026-11-27",
     area: "Posts",
     titulo: "Baixar o carrossel em PDF",

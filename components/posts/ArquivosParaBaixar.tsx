@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Post } from "@/lib/types";
 import { BUCKET_DOS_POSTS, ehDoDrive, rotuloDoTipo } from "@/lib/posts";
@@ -19,19 +19,62 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
   const [erro, setErro] = useState<string | null>(null);
   const [copiada, setCopiada] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState<string | null>(null);
+  // Escolher as imagens do PDF: abre com todas marcadas (pedido da Ana Clara).
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [miniaturas, setMiniaturas] = useState<Record<string, string>>({});
 
   // Carrossel de imagens: dá pra baixar tudo num PDF só (LinkedIn). Vídeo e
   // arquivo do Google Drive ficam de fora.
   const imagensDoPdf = post.media.filter((m) => m.type === "image" && !ehDoDrive(m));
   const ficamDeFora = post.media.length - imagensDoPdf.length;
+  const caminhosDoPdf = imagensDoPdf.map((m) => m.path).join("|");
+
+  // Miniaturas só quando a escolha abre (links curtos, uma chamada só).
+  useEffect(() => {
+    if (!escolhendo) return;
+    let vivo = true;
+    const caminhos = caminhosDoPdf.split("|").filter(Boolean);
+    supabase.storage
+      .from(BUCKET_DOS_POSTS)
+      .createSignedUrls(caminhos, 600)
+      .then(({ data }) => {
+        if (!vivo || !data) return;
+        const mapa: Record<string, string> = {};
+        for (const d of data) if (d.path && d.signedUrl) mapa[d.path] = d.signedUrl;
+        setMiniaturas(mapa);
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escolhendo, caminhosDoPdf]);
+
+  function abrirEscolha() {
+    setErro(null);
+    setMarcadas(new Set(imagensDoPdf.map((m) => m.path)));
+    setEscolhendo(true);
+  }
+
+  function alternar(path: string) {
+    setMarcadas((atual) => {
+      const nova = new Set(atual);
+      if (nova.has(path)) nova.delete(path);
+      else nova.add(path);
+      return nova;
+    });
+  }
 
   async function baixarPdf() {
+    // Na ordem do carrossel, só as marcadas.
+    const escolhidas = imagensDoPdf.filter((m) => marcadas.has(m.path));
+    if (escolhidas.length === 0) return setErro("Marque pelo menos uma imagem.");
     setErro(null);
     setGerandoPdf("Preparando...");
     try {
       const blobs: Blob[] = [];
-      for (const [i, m] of imagensDoPdf.entries()) {
-        setGerandoPdf(`Lendo ${i + 1} de ${imagensDoPdf.length}...`);
+      for (const [i, m] of escolhidas.entries()) {
+        setGerandoPdf(`Lendo ${i + 1} de ${escolhidas.length}...`);
         const { data, error } = await supabase.storage.from(BUCKET_DOS_POSTS).createSignedUrl(m.path, 300);
         if (error || !data?.signedUrl) throw new Error("Não deu pra preparar uma das imagens.");
         blobs.push(await lerEndereco(data.signedUrl));
@@ -47,6 +90,7 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setEscolhendo(false);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu pra montar o PDF. Tente de novo.");
     }
@@ -157,12 +201,13 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
           <Button
             size="sm"
             variant="secondary"
-            onClick={baixarPdf}
+            onClick={() => (escolhendo ? setEscolhendo(false) : abrirEscolha())}
             disabled={gerandoPdf !== null}
-            title={`As ${imagensDoPdf.length} imagens num PDF só, na ordem do carrossel, sem margem (pro LinkedIn)${ficamDeFora ? `. ${ficamDeFora} arquivo(s) que não são imagem do d.hub ficam de fora` : ""}.`}
+            aria-expanded={escolhendo}
+            title={`Escolha quais imagens vão num PDF só, na ordem do carrossel, sem margem (pro LinkedIn)${ficamDeFora ? `. ${ficamDeFora} arquivo(s) que não são imagem do d.hub ficam de fora` : ""}.`}
           >
             <DownloadIcon className="h-3.5 w-3.5" />
-            {gerandoPdf ?? "Baixar em PDF"}
+            Baixar em PDF
           </Button>
         )}
         {post.caption.trim() && (
@@ -171,6 +216,76 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
           </Button>
         )}
       </div>
+      {escolhendo && (
+        <div className="mt-3 rounded-lg border border-line bg-surface p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-ink-muted">Escolha as imagens do PDF. A ordem é a do carrossel.</p>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setMarcadas(new Set(imagensDoPdf.map((m) => m.path)))}
+                disabled={gerandoPdf !== null}
+                className="rounded-md px-2 py-1 text-xs font-medium text-brand-forte hover:bg-surface-hover disabled:opacity-50"
+              >
+                Marcar todas
+              </button>
+              <button
+                type="button"
+                onClick={() => setMarcadas(new Set())}
+                disabled={gerandoPdf !== null}
+                className="rounded-md px-2 py-1 text-xs font-medium text-brand-forte hover:bg-surface-hover disabled:opacity-50"
+              >
+                Desmarcar todas
+              </button>
+            </div>
+          </div>
+          <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-5">
+            {imagensDoPdf.map((m, i) => {
+              const marcada = marcadas.has(m.path);
+              return (
+                <li key={m.path}>
+                  <button
+                    type="button"
+                    onClick={() => alternar(m.path)}
+                    disabled={gerandoPdf !== null}
+                    aria-pressed={marcada}
+                    aria-label={`Imagem ${i + 1}${marcada ? ", vai no PDF" : ", fora do PDF"}`}
+                    className={`relative block aspect-square w-full overflow-hidden rounded-md border-2 bg-canvas transition ${
+                      marcada ? "border-brand" : "border-transparent opacity-40"
+                    }`}
+                  >
+                    {miniaturas[m.path] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={miniaturas[m.path]} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-xs text-ink-muted">...</span>
+                    )}
+                    <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">
+                      {i + 1}
+                    </span>
+                    <span
+                      className={`absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                        marcada ? "bg-brand text-white" : "border border-white bg-black/40"
+                      }`}
+                    >
+                      {marcada ? "✓" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={baixarPdf} disabled={gerandoPdf !== null || marcadas.size === 0}>
+              <DownloadIcon className="h-3.5 w-3.5" />
+              {gerandoPdf ?? `Gerar PDF (${marcadas.size} de ${imagensDoPdf.length})`}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setEscolhendo(false)} disabled={gerandoPdf !== null}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
       {erro && <p className="mt-2 text-xs text-danger">{erro}</p>}
     </div>
   );
