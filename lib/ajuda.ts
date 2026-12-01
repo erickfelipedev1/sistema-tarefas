@@ -65,7 +65,7 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
   {
     pergunta: "Como baixo o carrossel em PDF?",
     resposta:
-      "No post, em Pra postar, clique em Baixar em PDF: aparecem as imagens em miniatura, todas marcadas. Desmarque as que não devem ir (ou use Marcar todas / Desmarcar todas) e clique em Gerar PDF. As marcadas viram um PDF só, uma página por imagem, na ordem do carrossel, sem margem e sem perder qualidade (o certo pro LinkedIn). Vídeos e arquivos do Google Drive ficam de fora. Pra baixar as imagens soltas, use Baixar todos.",
+      "No post, em Pra postar, clique em Baixar em PDF: aparecem as imagens em miniatura, todas marcadas e numeradas (o número é a página no PDF). Desmarque as que não devem ir. Pra mudar a ordem, clique em Desmarcar todas e vá clicando nas imagens na ordem que quer; a ordem do post não muda. Depois clique em Gerar PDF. As marcadas viram um PDF só, uma página por imagem, na ordem dos números, sem margem e sem perder qualidade (o certo pro LinkedIn). Vídeos e arquivos do Google Drive ficam de fora. Pra baixar as imagens soltas, use Baixar todos.",
     palavras: ["pdf", "converter", "carrossel em pdf", "baixar pdf", "linkedin", "juntar imagens", "ilovepdf"],
   },
   {

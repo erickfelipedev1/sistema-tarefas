@@ -19,9 +19,10 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
   const [erro, setErro] = useState<string | null>(null);
   const [copiada, setCopiada] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState<string | null>(null);
-  // Escolher as imagens do PDF: abre com todas marcadas (pedido da Ana Clara).
+  // Escolher as imagens do PDF e a ordem (pedido da Ana Clara): abre com todas
+  // marcadas, na ordem do carrossel; a ordem do PDF é a ordem dos cliques.
   const [escolhendo, setEscolhendo] = useState(false);
-  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [marcadas, setMarcadas] = useState<string[]>([]);
   const [miniaturas, setMiniaturas] = useState<Record<string, string>>({});
 
   // Carrossel de imagens: dá pra baixar tudo num PDF só (LinkedIn). Vídeo e
@@ -52,22 +53,20 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
 
   function abrirEscolha() {
     setErro(null);
-    setMarcadas(new Set(imagensDoPdf.map((m) => m.path)));
+    setMarcadas(imagensDoPdf.map((m) => m.path));
     setEscolhendo(true);
   }
 
+  // Marcar põe no fim da fila; desmarcar tira e as seguintes sobem.
   function alternar(path: string) {
-    setMarcadas((atual) => {
-      const nova = new Set(atual);
-      if (nova.has(path)) nova.delete(path);
-      else nova.add(path);
-      return nova;
-    });
+    setMarcadas((atual) => (atual.includes(path) ? atual.filter((p) => p !== path) : [...atual, path]));
   }
 
   async function baixarPdf() {
-    // Na ordem do carrossel, só as marcadas.
-    const escolhidas = imagensDoPdf.filter((m) => marcadas.has(m.path));
+    // Na ordem em que foram marcadas.
+    const escolhidas = marcadas
+      .map((p) => imagensDoPdf.find((m) => m.path === p))
+      .filter((m): m is (typeof imagensDoPdf)[number] => !!m);
     if (escolhidas.length === 0) return setErro("Marque pelo menos uma imagem.");
     setErro(null);
     setGerandoPdf("Preparando...");
@@ -204,7 +203,7 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
             onClick={() => (escolhendo ? setEscolhendo(false) : abrirEscolha())}
             disabled={gerandoPdf !== null}
             aria-expanded={escolhendo}
-            title={`Escolha quais imagens vão num PDF só, na ordem do carrossel, sem margem (pro LinkedIn)${ficamDeFora ? `. ${ficamDeFora} arquivo(s) que não são imagem do d.hub ficam de fora` : ""}.`}
+            title={`Escolha quais imagens vão num PDF só, e em que ordem, sem margem (pro LinkedIn)${ficamDeFora ? `. ${ficamDeFora} arquivo(s) que não são imagem do d.hub ficam de fora` : ""}.`}
           >
             <DownloadIcon className="h-3.5 w-3.5" />
             Baixar em PDF
@@ -219,11 +218,13 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
       {escolhendo && (
         <div className="mt-3 rounded-lg border border-line bg-surface p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-ink-muted">Escolha as imagens do PDF. A ordem é a do carrossel.</p>
+            <p className="text-xs text-ink-muted">
+              O número é a página no PDF. Pra outra ordem, desmarque todas e clique nas imagens na ordem que quer.
+            </p>
             <div className="flex gap-1">
               <button
                 type="button"
-                onClick={() => setMarcadas(new Set(imagensDoPdf.map((m) => m.path)))}
+                onClick={() => setMarcadas(imagensDoPdf.map((m) => m.path))}
                 disabled={gerandoPdf !== null}
                 className="rounded-md px-2 py-1 text-xs font-medium text-brand-forte hover:bg-surface-hover disabled:opacity-50"
               >
@@ -231,7 +232,7 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
               </button>
               <button
                 type="button"
-                onClick={() => setMarcadas(new Set())}
+                onClick={() => setMarcadas([])}
                 disabled={gerandoPdf !== null}
                 className="rounded-md px-2 py-1 text-xs font-medium text-brand-forte hover:bg-surface-hover disabled:opacity-50"
               >
@@ -241,7 +242,8 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
           </div>
           <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-5">
             {imagensDoPdf.map((m, i) => {
-              const marcada = marcadas.has(m.path);
+              const pagina = marcadas.indexOf(m.path) + 1;
+              const marcada = pagina > 0;
               return (
                 <li key={m.path}>
                   <button
@@ -249,7 +251,7 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
                     onClick={() => alternar(m.path)}
                     disabled={gerandoPdf !== null}
                     aria-pressed={marcada}
-                    aria-label={`Imagem ${i + 1}${marcada ? ", vai no PDF" : ", fora do PDF"}`}
+                    aria-label={`Imagem ${i + 1} do carrossel${marcada ? `, página ${pagina} do PDF` : ", fora do PDF"}`}
                     className={`relative block aspect-square w-full overflow-hidden rounded-md border-2 bg-canvas transition ${
                       marcada ? "border-brand" : "border-transparent opacity-40"
                     }`}
@@ -260,15 +262,12 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
                     ) : (
                       <span className="flex h-full w-full items-center justify-center text-xs text-ink-muted">...</span>
                     )}
-                    <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">
-                      {i + 1}
-                    </span>
                     <span
-                      className={`absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                        marcada ? "bg-brand text-white" : "border border-white bg-black/40"
+                      className={`absolute right-1 top-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-bold ${
+                        marcada ? "bg-brand text-white" : "border-2 border-white bg-black/40"
                       }`}
                     >
-                      {marcada ? "✓" : ""}
+                      {marcada ? pagina : ""}
                     </span>
                   </button>
                 </li>
@@ -276,9 +275,9 @@ export default function ArquivosParaBaixar({ post }: { post: Post }) {
             })}
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={baixarPdf} disabled={gerandoPdf !== null || marcadas.size === 0}>
+            <Button size="sm" onClick={baixarPdf} disabled={gerandoPdf !== null || marcadas.length === 0}>
               <DownloadIcon className="h-3.5 w-3.5" />
-              {gerandoPdf ?? `Gerar PDF (${marcadas.size} de ${imagensDoPdf.length})`}
+              {gerandoPdf ?? `Gerar PDF (${marcadas.length} de ${imagensDoPdf.length})`}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setEscolhendo(false)} disabled={gerandoPdf !== null}>
               Cancelar

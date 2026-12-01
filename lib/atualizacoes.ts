@@ -14,8 +14,8 @@ export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-01",
     area: "Posts",
-    titulo: "Escolher as imagens do PDF",
-    texto: "O Baixar em PDF do carrossel agora mostra as imagens em miniatura, todas marcadas: desmarque as que não devem ir e clique em Gerar PDF. O PDF sai na ordem do carrossel, só com as marcadas. Pedido da Ana Clara.",
+    titulo: "Escolher as imagens e a ordem do PDF",
+    texto: "O Baixar em PDF do carrossel agora mostra as imagens em miniatura, todas marcadas e numeradas na ordem do carrossel: o número é a página no PDF. Desmarque as que não devem ir. Pra outra ordem, clique em Desmarcar todas e vá clicando nas imagens na ordem que quer. Depois, Gerar PDF. O post não muda. Pedido da Ana Clara.",
   },
   {
     data: "2026-11-27",
