@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-01",
+    area: "Tarefas",
+    titulo: "A IA agora põe prioridade e horário",
+    texto: "Ao criar ou editar uma tarefa pelo chat (Claude), dá pra pedir a prioridade (alta, média ou baixa) e o horário de início e de fim: eles entram nos campos da tarefa, em vez de ficarem no título ou na descrição. Pedido da Emilly.",
+  },
+  {
+    data: "2026-12-01",
     area: "Posts",
     titulo: "Escolher as imagens e a ordem do PDF",
     texto: "O Baixar em PDF do carrossel agora mostra as imagens em miniatura, todas marcadas e numeradas na ordem do carrossel: o número é a página no PDF. Desmarque as que não devem ir. Pra outra ordem, clique em Desmarcar todas e vá clicando nas imagens na ordem que quer. Depois, Gerar PDF. O post não muda. Pedido da Ana Clara.",

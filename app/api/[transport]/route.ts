@@ -7,6 +7,7 @@ import { avisarTarefaParaResponsaveis } from "@/lib/push";
 import { verificarTokenPessoal } from "@/lib/mcp-tokens";
 import { registrarFerramentasDeLeitura } from "@/lib/mcp-leitura";
 import { registrarFerramentasDoCalendario } from "@/lib/mcp-calendario";
+import { definirPrioridade, lerHora, lerPrioridade, PRIORIDADES } from "@/lib/mcp-prioridade-hora";
 import { podeVerTudo } from "@/lib/permissions";
 import {
   resolverProjeto,
@@ -173,6 +174,9 @@ Args:
   - status (string, opcional): um de "todo" (a fazer, padrão), "doing" (em andamento), "dependency" (em dependência: parada esperando algo), "approval" (em aprovação), "done" (concluída), "cancelled" (cancelada).
   - data_inicio (string, opcional): início do período, no formato AAAA-MM-DD. Se informar o prazo sem o início, a tarefa começa hoje.
   - data_prazo (string, obrigatório, exceto em subtarefa): data de entrega (fim do período), no formato AAAA-MM-DD. Na subtarefa, sem ela, entrega junto com a tarefa principal (ou hoje, se a principal já venceu).
+  - hora_inicio (string, opcional): hora em que a tarefa começa, HH:MM (ex: "09:00"). Sempre que a pessoa disser um horário, use este campo e o hora_fim — nunca escreva o horário no título ou na descrição.
+  - hora_fim (string, opcional): hora em que a tarefa termina (a hora da entrega), HH:MM (ex: "10:30"). Se a pessoa der um horário só, como "às 15h" ou "até as 18h", use hora_fim.
+  - prioridade (string, opcional): "alta", "media" ou "baixa". Vira a etiqueta de prioridade da tarefa. Sempre que a pessoa falar de prioridade ou urgência, use este campo. Sem pedido, deixe sem prioridade.
   - responsavel (string, opcional): nome de quem deve ficar responsável. Aceita "eu"/"mim" pra atribuir a quem pediu a tarefa. Se não informar, a tarefa fica sem responsável.
   - projeto_do_cliente (string, opcional): nome de um projeto DENTRO do cliente (ex: "Site novo"), pra tarefa entrar nele. Exige "projeto". Veja os nomes com now_listar_projetos_do_cliente. Não use em subtarefa.
   - subtarefa_de (string, opcional): título (ou parte do título) da tarefa principal. Com ele, a tarefa nasce como SUBTAREFA dentro dela (aba "Subtarefas"), no mesmo cliente e projeto da principal. Use sempre que pedirem subtarefa ou pra dividir uma tarefa em partes. "projeto" aqui só ajuda a achar a principal. Uma subtarefa não pode ter subtarefas.
@@ -211,6 +215,9 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
             .regex(/^\d{4}-\d{2}-\d{2}$/, "Use o formato AAAA-MM-DD")
             .optional()
             .describe("Data de entrega (fim do período), AAAA-MM-DD. Obrigatória, exceto em subtarefa (aí entrega junto com a principal)."),
+          hora_inicio: z.string().max(10).optional().describe('Hora em que a tarefa começa, HH:MM (ex: "09:00").'),
+          hora_fim: z.string().max(10).optional().describe('Hora em que a tarefa termina (hora da entrega), HH:MM (ex: "10:30").'),
+          prioridade: z.enum(["alta", "media", "baixa"]).optional().describe('Prioridade da tarefa: "alta", "media" ou "baixa".'),
           responsavel: z
             .string()
             .max(200)
@@ -234,10 +241,23 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
           openWorldHint: false,
         },
       },
-      async ({ titulo, descricao, checklist, projeto, status, data_inicio, data_prazo, responsavel, projeto_do_cliente, subtarefa_de }, extra) => {
+      async ({ titulo, descricao, checklist, projeto, status, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, projeto_do_cliente, subtarefa_de }, extra) => {
         try {
           const perfil = perfilDoContexto(extra as ContextoFerramenta);
           const admin = createAdminClient();
+
+          let comecaAs: string | null = null;
+          let terminaAs: string | null = null;
+          if (hora_inicio !== undefined) {
+            const h = lerHora(hora_inicio);
+            if (h === undefined) return { isError: true, content: [{ type: "text", text: `Hora de início inválida: "${hora_inicio}". Use HH:MM, como 09:00.` }] };
+            comecaAs = h;
+          }
+          if (hora_fim !== undefined) {
+            const h = lerHora(hora_fim);
+            if (h === undefined) return { isError: true, content: [{ type: "text", text: `Hora de fim inválida: "${hora_fim}". Use HH:MM, como 10:30.` }] };
+            terminaAs = h;
+          }
 
           const resolProjeto = await resolverProjeto(admin, perfil.profileId, projeto);
           if (!resolProjeto.ok) {
@@ -341,6 +361,8 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
               position: posicao,
               start_date: inicioFinal,
               due_date: prazoFinal,
+              start_time: comecaAs,
+              due_time: terminaAs,
               ...(principal
                 ? {
                     parent_id: principal.id,
@@ -373,6 +395,13 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
 
           await avisarTarefaParaResponsaveis(tarefa.id, perfil.profileId).catch(() => {});
 
+          let avisoPrioridade = "";
+          if (prioridade) {
+            const falha = await definirPrioridade(admin, tarefa.id, prioridade);
+            avisoPrioridade = falha ? ` (a prioridade não foi aplicada: ${falha})` : `, prioridade ${PRIORIDADES[prioridade].nome}`;
+          }
+          const horario = comecaAs || terminaAs ? `, horário ${comecaAs ?? "—"}${terminaAs ? ` às ${terminaAs}` : ""}` : "";
+
           const itensChecklist = (checklist ?? []).map((t) => t.trim()).filter(Boolean);
           if (itensChecklist.length > 0) {
             await admin.from("task_checklist_items").insert(
@@ -387,7 +416,7 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
               content: [
                 {
                   type: "text",
-                  text: `Subtarefa "${tarefa.title}" criada dentro de "${principal.title}" (status: ${STATUS_LABEL[statusFinal]}, entrega ${prazoFinal})${
+                  text: `Subtarefa "${tarefa.title}" criada dentro de "${principal.title}" (status: ${STATUS_LABEL[statusFinal]}, entrega ${prazoFinal}${horario}${avisoPrioridade})${
                     itensChecklist.length ? `, com ${itensChecklist.length} itens no checklist` : ""
                   }. ${linkDaPrincipal}`,
                 },
@@ -406,7 +435,7 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
                 type: "text",
                 text: `Tarefa "${tarefa.title}" criada em "${nomeProjeto}"${subprojeto ? `, no projeto "${subprojeto.name}"` : ""} (status: ${
                   STATUS_LABEL[statusFinal]
-                })${
+                }${horario}${avisoPrioridade})${
                   itensChecklist.length ? `, com ${itensChecklist.length} itens no checklist` : ""
                 }. ${link}`,
               },
@@ -670,6 +699,9 @@ Args:
   - descricao (string, opcional): nova descrição (pode mandar vazio "" pra apagar a descrição). Não use a descrição pra checklist, comentários, horas ou anexos — cada um tem a própria ferramenta (now_adicionar_checklist, now_comentar_tarefa, now_registrar_horas, now_anexar_arquivo).
   - data_inicio (string, opcional): novo início do período, no formato AAAA-MM-DD. Pra tirar, mande "remover" ou "".
   - data_prazo (string, opcional): nova data de entrega no formato AAAA-MM-DD. Pra tirar o prazo, mande "remover" ou "".
+  - hora_inicio (string, opcional): hora em que a tarefa começa, HH:MM (ex: "09:00"). Pra tirar, mande "remover".
+  - hora_fim (string, opcional): hora em que a tarefa termina (hora da entrega), HH:MM (ex: "10:30"). Pra tirar, mande "remover".
+  - prioridade (string, opcional): "alta", "media" ou "baixa" (troca a anterior). Pra tirar a prioridade, mande "remover".
   - responsavel (string, opcional): nome de quem deve ficar responsável (aceita "eu"/"mim", e substitui quem já estava). Pra tirar o responsável, mande "remover" ou "ninguém".
   - status (string, opcional): "todo", "doing", "dependency" (em dependência), "approval" (em aprovação), "done" ou "cancelled".
   - projeto (string, opcional): nome do projeto, só pra ajudar a achar a tarefa certa quando o título é ambíguo (não move a tarefa de projeto).
@@ -701,6 +733,9 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             .max(200)
             .optional()
             .describe('Nome de quem fica responsável (substitui). Aceita "eu"/"mim". Mande "remover" pra tirar.'),
+          hora_inicio: z.string().max(10).optional().describe('Hora em que a tarefa começa, HH:MM. "remover" tira.'),
+          hora_fim: z.string().max(10).optional().describe('Hora em que a tarefa termina, HH:MM. "remover" tira.'),
+          prioridade: z.string().max(20).optional().describe('Prioridade: "alta", "media" ou "baixa". "remover" tira.'),
           status: z.enum(["todo", "doing", "dependency", "approval", "done", "cancelled"]).optional().describe("Novo status."),
           projeto: z.string().max(200).optional().describe("Nome do projeto, pra desambiguar (opcional)."),
           projeto_do_cliente: z
@@ -717,7 +752,7 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
         },
       },
       async (
-        { tarefa, novo_titulo, descricao, data_inicio, data_prazo, responsavel, status, projeto, projeto_do_cliente },
+        { tarefa, novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, status, projeto, projeto_do_cliente },
         extra
       ) => {
         try {
@@ -782,6 +817,29 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             }
           }
 
+          if (hora_inicio !== undefined) {
+            const h = lerHora(hora_inicio);
+            if (h === undefined) return { isError: true, content: [{ type: "text", text: `Hora de início inválida: "${hora_inicio}". Use HH:MM, como 09:00, ou "remover".` }] };
+            atualizacoes.start_time = h;
+            resumo.push(h ? `começa às ${h}` : "hora de início removida");
+          }
+
+          if (hora_fim !== undefined) {
+            const h = lerHora(hora_fim);
+            if (h === undefined) return { isError: true, content: [{ type: "text", text: `Hora de fim inválida: "${hora_fim}". Use HH:MM, como 10:30, ou "remover".` }] };
+            atualizacoes.due_time = h;
+            resumo.push(h ? `termina às ${h}` : "hora de fim removida");
+          }
+
+          let novaPrioridade: ReturnType<typeof lerPrioridade>;
+          if (prioridade !== undefined) {
+            novaPrioridade = lerPrioridade(prioridade);
+            if (novaPrioridade === undefined) {
+              return { isError: true, content: [{ type: "text", text: `Prioridade inválida: "${prioridade}". Use alta, media ou baixa, ou "remover".` }] };
+            }
+            resumo.push(novaPrioridade ? `prioridade → ${PRIORIDADES[novaPrioridade].nome}` : "prioridade removida");
+          }
+
           if (responsavel !== undefined) {
             const normalizado = responsavel.trim().toLowerCase();
             if (["remover", "ninguém", "ninguem", "nenhum", "sem responsável", "sem responsavel"].includes(normalizado)) {
@@ -802,13 +860,13 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             resumo.push(`status → ${STATUS_LABEL[status as TaskStatus]}`);
           }
 
-          if (Object.keys(atualizacoes).length === 0 && projeto_do_cliente === undefined) {
+          if (Object.keys(atualizacoes).length === 0 && projeto_do_cliente === undefined && prioridade === undefined) {
             return {
               isError: true,
               content: [
                 {
                   type: "text",
-                  text: "Nada pra atualizar. Informe ao menos um campo: novo_titulo, descricao, data_inicio, data_prazo, responsavel, status ou projeto_do_cliente.",
+                  text: "Nada pra atualizar. Informe ao menos um campo: novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, status ou projeto_do_cliente.",
                 },
               ],
             };
@@ -866,7 +924,14 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             atualizacoes.subproject_id = subprojetoNovo;
           }
 
-          const { error } = await admin.from("tasks").update(atualizacoes).eq("id", alvo.id);
+          const { error } =
+            Object.keys(atualizacoes).length > 0
+              ? await admin.from("tasks").update(atualizacoes).eq("id", alvo.id)
+              : { error: null };
+          if (!error && prioridade !== undefined && novaPrioridade !== undefined) {
+            const falha = await definirPrioridade(admin, alvo.id, novaPrioridade);
+            if (falha) resumo.push(`(a prioridade não mudou: ${falha})`);
+          }
           // As subtarefas acompanham o projeto da tarefa principal.
           if (!error && subprojetoNovo !== undefined) {
             const { error: erroFilhas } = await admin
