@@ -1863,6 +1863,7 @@ function ComentariosTab({
   listaAlta?: boolean;
 }) {
   const supabase = createClient();
+  const lista = useRef<HTMLDivElement>(null);
   const [comentarios, setComentarios] = useState<TaskComment[]>([]);
   const [novoComentario, setNovoComentario] = useState("");
   // Editar: só quem escreveu (migration 0138). Excluir: o autor ou líder.
@@ -2121,14 +2122,51 @@ function ComentariosTab({
         : [...comentarios, data];
       setComentarios(proximos);
       setNovoComentario("");
+      // O que acabou de ser enviado entra no topo: mostra ele.
+      lista.current?.scrollTo({ top: 0 });
       syncComentariosWiki(supabase, pageId, proximos).catch(() => {});
     }
   }
 
   return (
     <div>
-      <div className={`mb-3 space-y-2 overflow-y-auto ${listaAlta ? "max-h-[52vh]" : "max-h-64"}`}>
-        {comentarios.map((c) => {
+      {respondendoA && (
+        <div className="mb-1.5 flex items-center gap-2 rounded-md border-l-2 border-brand/60 bg-canvas px-2 py-1 text-[11px] text-ink-muted">
+          <span className="min-w-0 flex-1 truncate">
+            Respondendo a <span className="font-medium text-ink">{respondendoA.created_by_label ?? "Alguém"}</span>
+            {": "}
+            {respondendoA.content.replace(/\s+/g, " ").slice(0, 110)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setRespondendoA(null)}
+            aria-label="Cancelar resposta"
+            className="flex-shrink-0 rounded px-1 text-sm leading-none hover:bg-surface-hover hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+      )}
+      <form onSubmit={enviar} className="mb-3 flex gap-2">
+        <MencaoInput
+          value={novoComentario}
+          onChange={setNovoComentario}
+          pessoas={pessoas}
+          aoEscolher={(id) => setEscolhidos((atual) => [...atual, id])}
+          ariaLabel="Novo comentário"
+          placeholder={respondendoA ? "Escreva sua resposta..." : "Escreva um comentário... (use @ pra mencionar alguém)"}
+          className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+        />
+        <button
+          type="submit"
+          className="rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-navy hover:bg-brand-hover"
+        >
+          {respondendoA ? "Responder" : "Enviar"}
+        </button>
+      </form>
+      {/* Do mais novo pro mais antigo; a lista em si continua em ordem de data (a Wiki usa assim). */}
+      <div ref={lista} className={`space-y-2 overflow-y-auto ${listaAlta ? "max-h-[52vh]" : "max-h-64"}`}>
+        {[...comentarios].reverse().map((c) => {
           const original = c.reply_to ? comentarios.find((x) => x.id === c.reply_to) : undefined;
           return (
           <div key={c.id} id={`comentario-${c.id}`} className="group rounded-lg bg-canvas px-3 py-2">
@@ -2254,40 +2292,6 @@ function ComentariosTab({
           <p className="text-xs text-ink-muted">Nenhum comentário ainda.</p>
         )}
       </div>
-      {respondendoA && (
-        <div className="mb-1.5 flex items-center gap-2 rounded-md border-l-2 border-brand/60 bg-canvas px-2 py-1 text-[11px] text-ink-muted">
-          <span className="min-w-0 flex-1 truncate">
-            Respondendo a <span className="font-medium text-ink">{respondendoA.created_by_label ?? "Alguém"}</span>
-            {": "}
-            {respondendoA.content.replace(/\s+/g, " ").slice(0, 110)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setRespondendoA(null)}
-            aria-label="Cancelar resposta"
-            className="flex-shrink-0 rounded px-1 text-sm leading-none hover:bg-surface-hover hover:text-ink"
-          >
-            ×
-          </button>
-        </div>
-      )}
-      <form onSubmit={enviar} className="flex gap-2">
-        <MencaoInput
-          value={novoComentario}
-          onChange={setNovoComentario}
-          pessoas={pessoas}
-          aoEscolher={(id) => setEscolhidos((atual) => [...atual, id])}
-          ariaLabel="Novo comentário"
-          placeholder={respondendoA ? "Escreva sua resposta..." : "Escreva um comentário... (use @ pra mencionar alguém)"}
-          className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-navy hover:bg-brand-hover"
-        >
-          {respondendoA ? "Responder" : "Enviar"}
-        </button>
-      </form>
     </div>
   );
 }
@@ -2426,7 +2430,7 @@ function ResumoDaTarefa({
     ]).then(([c, m, a]) => {
       if (!ativo) return;
       setItens((c.data as ChecklistItem[]) ?? []);
-      setComentarios(((m.data as TaskComment[]) ?? []).reverse());
+      setComentarios((m.data as TaskComment[]) ?? []);
       setAnexos((a.data as TaskAttachment[]) ?? []);
     });
     return () => {

@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-02",
+    area: "Tarefas",
+    titulo: "Comentários mais novos em cima",
+    texto: "Na tarefa, os comentários agora aparecem do mais novo pro mais antigo, e a caixa de escrever fica no topo, logo acima deles.",
+  },
+  {
+    data: "2026-12-02",
     area: "Sistema",
     titulo: "Arquivos do Google Drive separados por cliente",
     texto: "O que o d.hub guarda no Google Drive (vídeos e arquivos grandes de tarefas, posts, atas e da aba Drive) agora cai numa pasta com o nome do cliente. O que não é de nenhum cliente continua na pasta principal. Os links seguem funcionando.",

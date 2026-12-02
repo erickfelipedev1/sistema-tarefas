@@ -77,7 +77,7 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
   {
     pergunta: "Posso editar um comentário?",
     resposta:
-      "Só os seus: na aba Comentários da tarefa, clique em Editar embaixo do comentário que você escreveu (inclusive os feitos pela IA em seu nome). Excluir também vale pro autor e pra liderança.",
+      "Só os seus: nos Comentários da tarefa (os mais novos ficam em cima, logo abaixo da caixa de escrever), clique em Editar embaixo do comentário que você escreveu (inclusive os feitos pela IA em seu nome). Excluir também vale pro autor e pra liderança.",
     palavras: ["comentário", "editar comentário", "corrigir comentário", "excluir comentário"],
   },
   {
