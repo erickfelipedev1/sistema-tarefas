@@ -1859,7 +1859,7 @@ function ComentariosTab({
   const supabase = createClient();
   const [comentarios, setComentarios] = useState<TaskComment[]>([]);
   const [novoComentario, setNovoComentario] = useState("");
-  // Quem pode editar/excluir: o autor do comentário, ou líder (ve_tudo).
+  // Editar: só quem escreveu (migration 0138). Excluir: o autor ou líder.
   const [euId, setEuId] = useState<string | null>(null);
   const [souLider, setSouLider] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -1895,7 +1895,8 @@ function ComentariosTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const podeMexer = (c: TaskComment) => souLider || (!!euId && c.created_by === euId);
+  const souAutor = (c: TaskComment) => !!euId && c.created_by === euId;
+  const podeExcluir = (c: TaskComment) => souLider || souAutor(c);
 
   useEffect(() => {
     let ativo = true;
@@ -2204,23 +2205,23 @@ function ComentariosTab({
                   >
                     Responder
                   </button>
-                  {podeMexer(c) && (
-                    <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditandoId(c.id);
-                      setTextoEditado(c.content);
-                      setEscolhidosEdicao([]);
-                    }}
-                    className="hover:text-ink hover:underline"
-                  >
-                    Editar
-                  </button>
-                  <button type="button" onClick={() => excluir(c)} className="hover:text-red-500 hover:underline">
-                    Excluir
-                  </button>
-                    </>
+                  {souAutor(c) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditandoId(c.id);
+                        setTextoEditado(c.content);
+                        setEscolhidosEdicao([]);
+                      }}
+                      className="hover:text-ink hover:underline"
+                    >
+                      Editar
+                    </button>
+                  )}
+                  {podeExcluir(c) && (
+                    <button type="button" onClick={() => excluir(c)} className="hover:text-red-500 hover:underline">
+                      Excluir
+                    </button>
                   )}
                 </div>
               )}

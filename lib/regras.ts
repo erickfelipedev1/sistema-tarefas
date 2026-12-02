@@ -19,8 +19,9 @@ export const REGRAS_LIXO = [
 
 // getDay(): 1 = segunda ... 5 = sexta.
 export const ESCALA_LIXO: { dia: number; rotulo: string; nomes: string[] }[] = [
-  { dia: 1, rotulo: "Segunda", nomes: ["Vitoria", "Sabrina", "Nicolle"] },
-  { dia: 2, rotulo: "Terça", nomes: ["Marcus", "Rodrigo"] },
+  { dia: 1, rotulo: "Segunda", nomes: ["Sabrina", "Nicolle"] },
+  // Sem ninguém: a tela mostra "A definir".
+  { dia: 2, rotulo: "Terça", nomes: [] },
   { dia: 3, rotulo: "Quarta", nomes: ["Erick", "Gabriel"] },
   { dia: 4, rotulo: "Quinta", nomes: ["Julia", "Mariana"] },
   { dia: 5, rotulo: "Sexta", nomes: ["Ana", "Emilly", "Mayara"] },

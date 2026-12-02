@@ -63,6 +63,12 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
     palavras: ["carrossel", "story", "stories", "20 imagens", "quantas imagens", "limite", "10 imagens", "fotos"],
   },
   {
+    pergunta: "Posso editar um comentário?",
+    resposta:
+      "Só os seus: na aba Comentários da tarefa, clique em Editar embaixo do comentário que você escreveu (inclusive os feitos pela IA em seu nome). Excluir também vale pro autor e pra liderança.",
+    palavras: ["comentário", "editar comentário", "corrigir comentário", "excluir comentário"],
+  },
+  {
     pergunta: "Como baixo o carrossel em PDF?",
     resposta:
       "No post, em Pra postar, clique em Baixar em PDF: aparecem as imagens em miniatura, todas marcadas e numeradas (o número é a página no PDF). Desmarque as que não devem ir. Pra mudar a ordem, clique em Desmarcar todas e vá clicando nas imagens na ordem que quer; a ordem do post não muda. Depois clique em Gerar PDF. As marcadas viram um PDF só, uma página por imagem, na ordem dos números, sem margem e sem perder qualidade (o certo pro LinkedIn). Vídeos e arquivos do Google Drive ficam de fora. Pra baixar as imagens soltas, use Baixar todos.",

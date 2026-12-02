@@ -12,6 +12,18 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-02",
+    area: "Tarefas",
+    titulo: "A IA marca pessoas e aceita vários responsáveis",
+    texto: "Pelo chat (Claude), escrever @Nome num comentário agora marca a pessoa, que recebe o aviso. Dá pra pôr mais de um responsável na tarefa e acrescentar alguém sem tirar quem já está. Pedido da Emilly.",
+  },
+  {
+    data: "2026-12-02",
+    area: "Tarefas",
+    titulo: "Só quem escreveu edita o comentário",
+    texto: "Nos comentários da tarefa (aba Comentários), o Editar aparece só pra quem escreveu, e o sistema recusa a edição por qualquer outra pessoa. Excluir continua com o autor e a liderança. Pedido da Emilly.",
+  },
+  {
     data: "2026-12-01",
     area: "Tarefas",
     titulo: "A IA agora põe prioridade e horário",

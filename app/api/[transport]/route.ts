@@ -8,6 +8,8 @@ import { verificarTokenPessoal } from "@/lib/mcp-tokens";
 import { registrarFerramentasDeLeitura } from "@/lib/mcp-leitura";
 import { registrarFerramentasDoCalendario } from "@/lib/mcp-calendario";
 import { definirPrioridade, lerHora, lerPrioridade, PRIORIDADES } from "@/lib/mcp-prioridade-hora";
+import { carregarEquipe, prepararMencoes, resolverResponsaveis } from "@/lib/mcp-pessoas";
+import { avisarMencoesNoCelular } from "@/lib/push";
 import { podeVerTudo } from "@/lib/permissions";
 import {
   resolverProjeto,
@@ -177,7 +179,7 @@ Args:
   - hora_inicio (string, opcional): hora em que a tarefa começa, HH:MM (ex: "09:00"). Sempre que a pessoa disser um horário, use este campo e o hora_fim — nunca escreva o horário no título ou na descrição.
   - hora_fim (string, opcional): hora em que a tarefa termina (a hora da entrega), HH:MM (ex: "10:30"). Se a pessoa der um horário só, como "às 15h" ou "até as 18h", use hora_fim.
   - prioridade (string, opcional): "alta", "media" ou "baixa". Vira a etiqueta de prioridade da tarefa. Sempre que a pessoa falar de prioridade ou urgência, use este campo. Sem pedido, deixe sem prioridade.
-  - responsavel (string, opcional): nome de quem deve ficar responsável. Aceita "eu"/"mim" pra atribuir a quem pediu a tarefa. Se não informar, a tarefa fica sem responsável.
+  - responsavel (string, opcional): quem fica responsável. Pode ser mais de uma pessoa, separadas por vírgula (ex: "Gabriel, Emilly"). Aceita "eu"/"mim" pra quem pediu a tarefa. Se não informar, a tarefa fica sem responsável.
   - projeto_do_cliente (string, opcional): nome de um projeto DENTRO do cliente (ex: "Site novo"), pra tarefa entrar nele. Exige "projeto". Veja os nomes com now_listar_projetos_do_cliente. Não use em subtarefa.
   - subtarefa_de (string, opcional): título (ou parte do título) da tarefa principal. Com ele, a tarefa nasce como SUBTAREFA dentro dela (aba "Subtarefas"), no mesmo cliente e projeto da principal. Use sempre que pedirem subtarefa ou pra dividir uma tarefa em partes. "projeto" aqui só ajuda a achar a principal. Uma subtarefa não pode ter subtarefas.
 
@@ -222,7 +224,7 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
             .string()
             .max(200)
             .optional()
-            .describe('Nome de quem fica responsável. Aceita "eu"/"mim".'),
+            .describe('Quem fica responsável; várias pessoas separadas por vírgula. Aceita "eu"/"mim".'),
           projeto_do_cliente: z
             .string()
             .max(200)
@@ -264,7 +266,7 @@ Erros: se o nome do projeto ou do responsável não for encontrado (ou bater com
             return { isError: true, content: [{ type: "text", text: resolProjeto.erro }] };
           }
 
-          const resolResp = await resolverResponsavel(admin, perfil.profileId, responsavel);
+          const resolResp = await resolverResponsaveis(admin, perfil.profileId, responsavel);
           if (!resolResp.ok) {
             return { isError: true, content: [{ type: "text", text: resolResp.erro }] };
           }
@@ -702,7 +704,8 @@ Args:
   - hora_inicio (string, opcional): hora em que a tarefa começa, HH:MM (ex: "09:00"). Pra tirar, mande "remover".
   - hora_fim (string, opcional): hora em que a tarefa termina (hora da entrega), HH:MM (ex: "10:30"). Pra tirar, mande "remover".
   - prioridade (string, opcional): "alta", "media" ou "baixa" (troca a anterior). Pra tirar a prioridade, mande "remover".
-  - responsavel (string, opcional): nome de quem deve ficar responsável (aceita "eu"/"mim", e substitui quem já estava). Pra tirar o responsável, mande "remover" ou "ninguém".
+  - responsavel (string, opcional): a lista nova de responsáveis (SUBSTITUI quem já estava); várias pessoas separadas por vírgula. Aceita "eu"/"mim". Pra tirar todos, mande "remover" ou "ninguém".
+  - adicionar_responsavel (string, opcional): pessoas a ACRESCENTAR sem tirar quem já está (várias separadas por vírgula). Use quando pedirem pra incluir, adicionar ou colocar também alguém.
   - status (string, opcional): "todo", "doing", "dependency" (em dependência), "approval" (em aprovação), "done" ou "cancelled".
   - projeto (string, opcional): nome do projeto, só pra ajudar a achar a tarefa certa quando o título é ambíguo (não move a tarefa de projeto).
   - projeto_do_cliente (string, opcional): põe a tarefa num projeto DENTRO do cliente dela (ex: "Site novo"); "remover" tira do projeto. As subtarefas acompanham.
@@ -732,7 +735,12 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             .string()
             .max(200)
             .optional()
-            .describe('Nome de quem fica responsável (substitui). Aceita "eu"/"mim". Mande "remover" pra tirar.'),
+            .describe('Responsáveis (substitui); várias pessoas separadas por vírgula. "remover" tira todos.'),
+          adicionar_responsavel: z
+            .string()
+            .max(200)
+            .optional()
+            .describe("Acrescenta responsáveis sem tirar os atuais; várias pessoas separadas por vírgula."),
           hora_inicio: z.string().max(10).optional().describe('Hora em que a tarefa começa, HH:MM. "remover" tira.'),
           hora_fim: z.string().max(10).optional().describe('Hora em que a tarefa termina, HH:MM. "remover" tira.'),
           prioridade: z.string().max(20).optional().describe('Prioridade: "alta", "media" ou "baixa". "remover" tira.'),
@@ -752,7 +760,7 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
         },
       },
       async (
-        { tarefa, novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, status, projeto, projeto_do_cliente },
+        { tarefa, novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, adicionar_responsavel, status, projeto, projeto_do_cliente },
         extra
       ) => {
         try {
@@ -846,12 +854,12 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
               atualizacoes.assigned_to = [];
               resumo.push("responsável removido");
             } else {
-              const resolResp = await resolverResponsavel(admin, perfil.profileId, responsavel);
+              const resolResp = await resolverResponsaveis(admin, perfil.profileId, responsavel);
               if (!resolResp.ok) {
                 return { isError: true, content: [{ type: "text", text: resolResp.erro }] };
               }
               atualizacoes.assigned_to = resolResp.ids;
-              resumo.push(`responsável → ${responsavel.trim()}`);
+              resumo.push(`responsáveis → ${resolResp.nomes.join(", ")}`);
             }
           }
 
@@ -860,13 +868,13 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             resumo.push(`status → ${STATUS_LABEL[status as TaskStatus]}`);
           }
 
-          if (Object.keys(atualizacoes).length === 0 && projeto_do_cliente === undefined && prioridade === undefined) {
+          if (Object.keys(atualizacoes).length === 0 && projeto_do_cliente === undefined && prioridade === undefined && !adicionar_responsavel?.trim()) {
             return {
               isError: true,
               content: [
                 {
                   type: "text",
-                  text: "Nada pra atualizar. Informe ao menos um campo: novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, status ou projeto_do_cliente.",
+                  text: "Nada pra atualizar. Informe ao menos um campo: novo_titulo, descricao, data_inicio, data_prazo, hora_inicio, hora_fim, prioridade, responsavel, adicionar_responsavel, status ou projeto_do_cliente.",
                 },
               ],
             };
@@ -904,6 +912,18 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
           }
 
           const alvo = candidatas[0];
+
+          // Acrescentar responsáveis: parte da lista nova (se veio) ou da atual.
+          const antes = await admin.from("tasks").select("assigned_to").eq("id", alvo.id).maybeSingle();
+          const atuais = ((antes.data?.assigned_to as string[] | null) ?? []);
+          if (adicionar_responsavel?.trim()) {
+            const extras = await resolverResponsaveis(admin, perfil.profileId, adicionar_responsavel);
+            if (!extras.ok) return { isError: true, content: [{ type: "text", text: extras.erro }] };
+            if (antes.error) return { isError: true, content: [{ type: "text", text: "Não consegui ler os responsáveis atuais. Tente de novo." }] };
+            const base = (atualizacoes.assigned_to as string[] | undefined) ?? atuais;
+            atualizacoes.assigned_to = Array.from(new Set([...base, ...extras.ids]));
+            resumo.push(`responsáveis + ${extras.nomes.join(", ")}`);
+          }
 
           // Projeto do cliente (migration 0083): só entre os do cliente da tarefa.
           let subprojetoNovo: string | null | undefined;
@@ -945,6 +965,10 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
             return { isError: true, content: [{ type: "text", text: `Erro ao atualizar: ${error.message}` }] };
           }
 
+          // Quem entrou agora na tarefa recebe o aviso no celular.
+          const entraram = ((atualizacoes.assigned_to as string[] | undefined) ?? []).filter((id) => !atuais.includes(id));
+          if (entraram.length) await avisarTarefaParaResponsaveis(alvo.id, perfil.profileId, entraram).catch(() => {});
+
           const tituloFinal = (atualizacoes.title as string | undefined) ?? alvo.title;
 
           return {
@@ -969,15 +993,17 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
 
 Args:
   - tarefa (string, obrigatório): título (ou parte do título) da tarefa.
-  - comentario (string, obrigatório): texto do comentário.
+  - comentario (string, obrigatório): texto do comentário. Pra marcar alguém (a pessoa recebe aviso), escreva @ e o nome no texto, como "@Gabriel" ou "@Ana Clara"; "@Todos" marca a equipe.
+  - mencionar (lista de textos, opcional): pessoas a marcar quando o nome não está escrito com @ no texto (entram no começo do comentário).
   - projeto (string, opcional): nome do projeto, pra ajudar a achar a tarefa certa quando o título é ambíguo.
 
-Retorna: confirmação.
+Retorna: confirmação, com quem foi marcado.
 
 Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferramenta lista o que encontrou.`,
         inputSchema: {
           tarefa: z.string().min(1).max(200).describe("Título (ou parte do título) da tarefa."),
-          comentario: z.string().min(1).max(5000).describe("Texto do comentário."),
+          comentario: z.string().min(1).max(5000).describe('Texto do comentário. "@Nome" marca a pessoa.'),
+          mencionar: z.array(z.string().min(1).max(100)).max(20).optional().describe("Pessoas a marcar (recebem aviso)."),
           projeto: z.string().max(200).optional().describe("Nome do projeto, pra desambiguar (opcional)."),
         },
         annotations: {
@@ -987,7 +1013,7 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
           openWorldHint: false,
         },
       },
-      async ({ tarefa, comentario, projeto }, extra) => {
+      async ({ tarefa, comentario, mencionar, projeto }, extra) => {
         try {
           const perfil = perfilDoContexto(extra as ContextoFerramenta);
           const admin = createAdminClient();
@@ -1024,17 +1050,21 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
           }
 
           const alvo = candidatas[0];
+          const marcacao = prepararMencoes(comentario.trim(), await carregarEquipe(admin), mencionar ?? []);
+          if (!marcacao.ok) return { isError: true, content: [{ type: "text", text: marcacao.erro }] };
           const linha = {
             task_id: alvo.id,
-            content: comentario.trim(),
+            content: marcacao.texto,
+            mentions: marcacao.ids,
             created_by_label: `${perfil.nome} (via IA)`,
           };
           // created_by (migration 0039) deixa o autor editar/excluir depois;
           // sem a migration, grava sem ele.
-          let { error } = await admin.from("task_comments").insert({ ...linha, created_by: perfil.profileId });
-          if (error && error.message.includes("created_by")) {
-            ({ error } = await admin.from("task_comments").insert(linha));
-          }
+          const { data: novo, error } = await admin
+            .from("task_comments")
+            .insert({ ...linha, created_by: perfil.profileId })
+            .select("id")
+            .single();
 
           if (error) {
             return { isError: true, content: [{ type: "text", text: `Erro ao comentar: ${error.message}` }] };
@@ -1047,8 +1077,15 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
           ]);
           await syncComentariosWiki(admin, tarefaRow?.page_id ?? null, (comentarios ?? []) as TaskComment[]).catch(() => {});
 
+          // O aviso do sininho o banco cria; aqui vai o do celular.
+          if (novo && marcacao.ids.length) await avisarMencoesNoCelular(novo.id, perfil.profileId).catch(() => {});
+
+          const marcados = marcacao.nomes.length ? ` Marcados: ${marcacao.nomes.join(", ")}.` : "";
+          const soltos = marcacao.desconhecidas.length
+            ? ` Não marquei ${marcacao.desconhecidas.join(", ")}: não achei essa pessoa (ou o primeiro nome é de mais de uma).`
+            : "";
           return {
-            content: [{ type: "text", text: `Comentário adicionado em "${alvo.title}".` }],
+            content: [{ type: "text", text: `Comentário adicionado em "${alvo.title}".${marcados}${soltos}` }],
           };
         } catch (error) {
           return { isError: true, content: [{ type: "text", text: mensagemDeErro(error) }] };

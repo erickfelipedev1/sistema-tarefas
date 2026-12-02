@@ -42,6 +42,7 @@ export default async function RegrasPage() {
               {escalaHoje.nomes.map((nome) => (
                 <Pessoa key={nome} nome={nome} perfis={perfis} destaque />
               ))}
+              {escalaHoje.nomes.length === 0 && <span className="text-sm text-ink-muted">A definir</span>}
             </div>
           </>
         ) : (
@@ -65,6 +66,7 @@ export default async function RegrasPage() {
                     {e.nomes.map((nome) => (
                       <Pessoa key={nome} nome={nome} perfis={perfis} />
                     ))}
+                    {e.nomes.length === 0 && <span className="text-sm text-ink-muted">A definir</span>}
                   </span>
                 </li>
               );
