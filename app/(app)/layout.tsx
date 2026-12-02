@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { clienteDaRequisicao, perfilAtual, usuarioAtual } from "@/lib/sessao";
 import AppShell from "@/components/AppShell";
+import { carregarClientesVisiveis, estaArquivado } from "@/lib/clientes-visiveis";
 import NotificationsProvider from "@/lib/notifications";
 
 export default async function AppLayout({
@@ -26,42 +27,12 @@ export default async function AppLayout({
   const userLabel =
     (user.user_metadata?.username as string | undefined) ?? user.email?.split("@")[0] ?? "";
 
-  // Mesmo filtro individual da tela de Projetos: só os que eu criei, ou
-  // onde eu tenho pelo menos uma tarefa — exceto pra quem tem "ve_tudo"
-  // (hoje só a Emily), que enxerga todos os projetos no menu.
+  // No menu: os clientes da pessoa (todos, pra quem tem "ve_tudo"), sem os
+  // arquivados. Mesma regra da lista (lib/clientes-visiveis.ts).
   const verTudo = profile.ve_tudo === true;
-
-  let projects;
-  if (verTudo) {
-    ({ data: projects } = await supabase
-      .from("projects")
-      .select("*")
-      .order("name", { ascending: true }));
-  } else {
-    const { data: minhasTarefas } = await supabase
-      .from("tasks")
-      .select("project_id")
-      .or(`created_by.eq.${user.id},assigned_to.cs.{${user.id}}`)
-      .not("project_id", "is", null);
-
-    const idsDeProjetos = Array.from(
-      new Set(
-        (minhasTarefas ?? [])
-          .map((t) => t.project_id)
-          .filter((id): id is string => !!id)
-      )
-    );
-
-    const filtroProjetos = idsDeProjetos.length
-      ? `created_by.eq.${user.id},is_public.eq.true,id.in.(${idsDeProjetos.join(",")})`
-      : `created_by.eq.${user.id},is_public.eq.true`;
-
-    ({ data: projects } = await supabase
-      .from("projects")
-      .select("*")
-      .or(filtroProjetos)
-      .order("name", { ascending: true }));
-  }
+  const projects = (
+    await carregarClientesVisiveis(supabase, user.id, verTudo, { coluna: "name", crescente: true })
+  ).filter((p) => !estaArquivado(p));
 
   return (
     <NotificationsProvider currentUserId={user.id}>
@@ -73,7 +44,7 @@ export default async function AppLayout({
         userName={(profile.name as string | null) ?? null}
         avatarUrl={(profile.avatar_url as string | null) ?? null}
         userCargo={(profile.cargo as string | null | undefined) ?? null}
-        initialProjects={projects ?? []}
+        initialProjects={projects}
       >
         {children}
       </AppShell>

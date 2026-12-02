@@ -102,6 +102,7 @@ export default function TaskBoard({
   currentUserId = null,
   currentUserLabel,
   projectId = null,
+  responsavelInicial = "",
   allProjects = false,
   soMinhas = false,
   projects = [],
@@ -119,6 +120,9 @@ export default function TaskBoard({
   currentUserLabel: string;
   // Quadro de um único projeto (ou "Geral", quando null).
   projectId?: string | null;
+  // Filtro de responsável com que o quadro abre (na pasta do cliente, a
+  // própria pessoa; dá pra trocar pra "Todos os responsáveis").
+  responsavelInicial?: string;
   // Quadro principal: mostra tarefas de todos os projetos juntas, cada
   // uma com uma etiqueta indicando de qual projeto ela é.
   allProjects?: boolean;
@@ -156,7 +160,7 @@ export default function TaskBoard({
   const [busca, setBusca] = useState("");
   // Quantas concluídas aparecem na coluna Concluído.
   const [concluidasVisiveis, setConcluidasVisiveis] = useState(CONCLUIDAS_POR_VEZ);
-  const [filtroResponsavel, setFiltroResponsavel] = useState("");
+  const [filtroResponsavel, setFiltroResponsavel] = useState(responsavelInicial);
   // Etiquetas (migration 0069): o catálogo, o que cada tarefa tem e o filtro.
   const [catalogo, setCatalogo] = useState<Etiqueta[]>([]);
   const [ligacoes, setLigacoes] = useState<Record<string, string[]>>({});
@@ -676,11 +680,13 @@ export default function TaskBoard({
 
   const responsaveisNoQuadro = useMemo(() => {
     const ids = new Set(tasks.flatMap((t) => t.assigned_to));
+    // A pessoa do filtro continua na lista mesmo sem tarefa aqui.
+    if (filtroResponsavel) ids.add(filtroResponsavel);
     return Array.from(ids)
       .map((id) => profileById.get(id))
       .filter((p): p is Profile => !!p)
       .sort((a, b) => (a.name || a.username || "").localeCompare(b.name || b.username || ""));
-  }, [tasks, profileById]);
+  }, [tasks, profileById, filtroResponsavel]);
 
   const tasksVisiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();

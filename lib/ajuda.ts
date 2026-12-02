@@ -63,6 +63,12 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
     palavras: ["carrossel", "story", "stories", "20 imagens", "quantas imagens", "limite", "10 imagens", "fotos"],
   },
   {
+    pergunta: "Como arquivo um cliente? E por que não vejo todos os clientes?",
+    resposta:
+      "Arquivar (só a liderança): no cartão do cliente, menu ⋮, Arquivar. Ele sai da lista e do menu sem apagar nada; pra trazer de volta, aba Arquivados, menu ⋮, Desarquivar. Na lista e no menu cada pessoa vê os clientes em que é responsável ou tem tarefa; se falta um, peça pra ser marcado em Responsáveis. A aba Tarefas do cliente abre nas suas tarefas: pra ver as da equipe, escolha Todos os responsáveis.",
+    palavras: ["arquivar", "arquivado", "cliente sumiu", "não vejo o cliente", "responsáveis", "minhas tarefas"],
+  },
+  {
     pergunta: "Como vejo as tarefas de uma pessoa dentro do cliente?",
     resposta:
       "Na aba Tarefas do cliente, use o filtro Todos os responsáveis: escolha a pessoa (ou Sem responsável). Vale no Quadro e na Lista e soma com a busca e o filtro de projeto.",

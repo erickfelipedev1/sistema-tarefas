@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { pessoaAtiva } from "@/lib/mencoes";
 import type { Profile, Project } from "@/lib/types";
+import { estaArquivado, souDoCliente } from "@/lib/clientes-visiveis";
 import { formatarRelativo } from "@/lib/format";
 import { corDoCliente } from "@/lib/task-colors";
 import { Avatar } from "./ui/Avatar";
@@ -18,8 +19,6 @@ import type { PacoteDisponivel } from "@/lib/pacotes";
 import {
   ChevronRightIcon,
   FolderIcon,
-  GlobeIcon,
-  LockIcon,
   MoreVerticalIcon,
   PencilIcon,
   PlusIcon,
@@ -81,6 +80,9 @@ export default function ProjectsList({
   const [creating, setCreating] = useState(false);
 
   const [busca, setBusca] = useState("");
+  // Aba dos clientes arquivados (migration 0139).
+  const [verArquivados, setVerArquivados] = useState(false);
+  const totalArquivados = projects.filter(estaArquivado).length;
   const [responsavelFiltro, setResponsavelFiltro] = useState("");
   const [dataFiltro, setDataFiltro] = useState("");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("recentes");
@@ -134,7 +136,7 @@ export default function ProjectsList({
 
   const projetosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    const filtrados = projects.filter((project) => {
+    const filtrados = projects.filter((p) => estaArquivado(p) === verArquivados).filter((project) => {
       const responsaveis = project.responsible_ids ?? [];
       if (termo) {
         const nomeBate = project.name.toLowerCase().includes(termo);
@@ -166,7 +168,7 @@ export default function ProjectsList({
           ? b.created_at.localeCompare(a.created_at)
           : a.created_at.localeCompare(b.created_at)
     );
-  }, [projects, busca, responsavelFiltro, dataFiltro, ordenacao, perfilPorId]);
+  }, [projects, busca, responsavelFiltro, dataFiltro, ordenacao, perfilPorId, verArquivados]);
 
   // Com algum cliente em pacote, a lista vira um bloco por pacote (na ordem
   // dos pacotes) e, por último, os clientes sem pacote. Dentro de cada bloco
@@ -210,36 +212,15 @@ export default function ProjectsList({
         { event: "*", schema: "public", table: "projects" },
         (payload) => {
           setProjects((current) => {
-            if (payload.eventType === "INSERT") {
-              const novo = payload.new as Project;
-              // Individual: só entra na hora se o projeto for meu ou for
-              // público (a não ser que eu tenha "ve_tudo"). Se eu ganhar
-              // uma tarefa num projeto privado de outra pessoa, ele só
-              // aparece aqui no próximo carregamento da página.
-              if (!verTudo && !novo.is_public && novo.created_by !== currentUserId) {
-                return current;
+            if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
+              const cliente = payload.new as Project;
+              if (current.some((p) => p.id === cliente.id)) {
+                return current.map((p) => (p.id === cliente.id ? cliente : p));
               }
-              if (current.some((p) => p.id === novo.id)) return current;
-              return [novo, ...current];
-            }
-            if (payload.eventType === "UPDATE") {
-              const atualizado = payload.new as Project;
-              const jaEstava = current.some((p) => p.id === atualizado.id);
-              if (!jaEstava) {
-                // Não estava na lista — só entra agora se acabou de virar
-                // público (ou eu tenho "ve_tudo"/sou o dono).
-                if (
-                  !verTudo &&
-                  !atualizado.is_public &&
-                  atualizado.created_by !== currentUserId
-                ) {
-                  return current;
-                }
-                return [atualizado, ...current];
-              }
-              return current.map((p) =>
-                p.id === atualizado.id ? atualizado : p
-              );
+              // Novo só entra na hora se for meu (ou eu tenho "ve_tudo");
+              // quem só tem tarefa nele o vê no próximo carregamento.
+              if (!verTudo && !souDoCliente(cliente, currentUserId)) return current;
+              return [cliente, ...current];
             }
             if (payload.eventType === "DELETE") {
               const removidoId = (payload.old as Project).id;
@@ -350,17 +331,28 @@ export default function ProjectsList({
 
   // Projeto público: todo mundo vê, mesmo sem tarefa nele. Todo projeto
   // nasce privado — só vira público quem marcar aqui manualmente.
-  async function handleTogglePublic(project: Project) {
-    const novoValor = !project.is_public;
-    setProjects((current) =>
-      current.map((p) =>
-        p.id === project.id ? { ...p, is_public: novoValor } : p
-      )
-    );
-    await supabase
+  // Arquivar não apaga nada: o cliente só sai da lista e do menu.
+  async function handleArquivar(project: Project) {
+    const arquivar = !estaArquivado(project);
+    if (
+      arquivar &&
+      !window.confirm(`Arquivar o cliente "${project.name}"? Ele sai da lista e do menu de todo mundo. Nada é apagado, e dá pra trazer de volta na aba Arquivados.`)
+    ) {
+      return;
+    }
+    const { data, error } = await supabase
       .from("projects")
-      .update({ is_public: novoValor })
-      .eq("id", project.id);
+      .update({ arquivado_em: arquivar ? new Date().toISOString() : null })
+      .eq("id", project.id)
+      .select()
+      .maybeSingle();
+    if (error || !data) {
+      window.alert(`Não deu pra ${arquivar ? "arquivar" : "desarquivar"} "${project.name}". Tente de novo.`);
+      return;
+    }
+    setProjects((current) => current.map((p) => (p.id === project.id ? (data as Project) : p)));
+    // O menu lateral e a lista se atualizam sozinhos; o refresh é o reforço.
+    router.refresh();
   }
 
   // Nenhum projeto existe ainda: estado vazio central, sem barra de
@@ -445,7 +437,29 @@ export default function ProjectsList({
         )}
       </div>
 
-      {projetosFiltrados.length === 0 ? (
+      {(totalArquivados > 0 || verArquivados) && (
+        <div className="mb-4 flex gap-1" role="group" aria-label="Situação dos clientes">
+          {[false, true].map((arquivados) => (
+            <button
+              key={String(arquivados)}
+              type="button"
+              aria-pressed={verArquivados === arquivados}
+              onClick={() => setVerArquivados(arquivados)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                verArquivados === arquivados ? "bg-surface-hover text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {arquivados ? `Arquivados (${totalArquivados})` : `Ativos (${projects.length - totalArquivados})`}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {projetosFiltrados.length === 0 && !temFiltroAtivo ? (
+        <div className="rounded-2xl border border-line bg-surface">
+          <EmptyState className="py-16" title={verArquivados ? "Nenhum cliente arquivado." : "Nenhum cliente ativo."} />
+        </div>
+      ) : projetosFiltrados.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface">
           <EmptyState
             className="py-16"
@@ -479,7 +493,7 @@ export default function ProjectsList({
                   pacote={pacotes[project.id]?.nome ?? null}
                   onRename={() => handleRename(project)}
                   onDelete={() => handleDelete(project)}
-                  onTogglePublic={() => handleTogglePublic(project)}
+                  onArquivar={verTudo ? () => handleArquivar(project) : undefined}
                   onResponsaveis={() => setEditandoResponsaveis(project)}
                   onPacote={pacotesDisponiveis ? () => setEditandoPacote(project) : undefined}
                 />
@@ -634,7 +648,7 @@ function ProjectCard({
   pacote,
   onRename,
   onDelete,
-  onTogglePublic,
+  onArquivar,
   onResponsaveis,
   onPacote,
 }: {
@@ -646,7 +660,8 @@ function ProjectCard({
   pacote: string | null;
   onRename: () => void;
   onDelete: () => void;
-  onTogglePublic: () => void;
+  // Só a liderança arquiva; ausente = sem o item no menu.
+  onArquivar?: () => void;
   onResponsaveis: () => void;
   // Abre a janela de tipo de serviço; ausente = a troca não está disponível.
   onPacote?: () => void;
@@ -688,12 +703,11 @@ function ProjectCard({
           Quadro de tarefas e Wiki próprios
         </p>
 
-        {(project.is_public || pacote) && (
+        {(estaArquivado(project) || pacote) && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {project.is_public && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-light px-2 py-0.5 text-[11px] font-medium text-brand-forte">
-                <GlobeIcon className="h-3 w-3" />
-                Público
+            {estaArquivado(project) && (
+              <span className="inline-flex items-center rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                Arquivado
               </span>
             )}
             {pacote && (
@@ -813,26 +827,19 @@ function ProjectCard({
                 Tipo de serviço
               </button>
             )}
-            <button
-              role="menuitem"
-              onClick={() => {
-                setMenuAberto(false);
-                onTogglePublic();
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-surface-hover"
-            >
-              {project.is_public ? (
-                <>
-                  <LockIcon className="h-3.5 w-3.5" />
-                  Tornar privado
-                </>
-              ) : (
-                <>
-                  <GlobeIcon className="h-3.5 w-3.5" />
-                  Tornar público
-                </>
-              )}
-            </button>
+            {onArquivar && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenuAberto(false);
+                  onArquivar();
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-surface-hover"
+              >
+                <FolderIcon className="h-3.5 w-3.5" />
+                {estaArquivado(project) ? "Desarquivar" : "Arquivar"}
+              </button>
+            )}
             <button
               role="menuitem"
               onClick={() => {

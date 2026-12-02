@@ -261,6 +261,8 @@ export default async function ProjetoPage({
             initialTasks={tasks ?? []}
             currentUserLabel={userLabel}
             projectId={id}
+            // Cada pessoa abre vendo as próprias tarefas; a liderança, todas.
+            responsavelInicial={souLider ? "" : user?.id ?? ""}
             clienteDaPagina={project}
             profiles={profiles ?? []}
             showHeader={false}

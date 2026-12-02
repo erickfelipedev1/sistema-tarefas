@@ -151,6 +151,9 @@ export interface Project {
   // As pessoas da equipe que cuidam do cliente (migration 0055) — aparecem
   // no cartão dele na lista de clientes. Ausente = migration não rodada.
   responsible_ids?: string[] | null;
+  // Cliente arquivado (migration 0139): sai do menu e da lista principal.
+  arquivado_em?: string | null;
+  arquivado_por?: string | null;
   // Cor do cliente (migration 0073): vale no cartão das tarefas. Vazio = cor
   // automática (ver corDoCliente em lib/task-colors.ts).
   color?: string | null;
