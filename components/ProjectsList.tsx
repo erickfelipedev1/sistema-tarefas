@@ -80,7 +80,7 @@ export default function ProjectsList({
   const [creating, setCreating] = useState(false);
 
   const [busca, setBusca] = useState("");
-  // Aba dos clientes arquivados (migration 0139).
+  // Aba dos clientes inativos (arquivado_em, migration 0139).
   const [verArquivados, setVerArquivados] = useState(false);
   const totalArquivados = projects.filter(estaArquivado).length;
   const [responsavelFiltro, setResponsavelFiltro] = useState("");
@@ -331,12 +331,12 @@ export default function ProjectsList({
 
   // Projeto público: todo mundo vê, mesmo sem tarefa nele. Todo projeto
   // nasce privado — só vira público quem marcar aqui manualmente.
-  // Arquivar não apaga nada: o cliente só sai da lista e do menu.
+  // Marcar como inativo não apaga nada: o cliente só sai da lista e do menu.
   async function handleArquivar(project: Project) {
     const arquivar = !estaArquivado(project);
     if (
       arquivar &&
-      !window.confirm(`Arquivar o cliente "${project.name}"? Ele sai da lista e do menu de todo mundo. Nada é apagado, e dá pra trazer de volta na aba Arquivados.`)
+      !window.confirm(`Marcar "${project.name}" como inativo? Ele sai da lista e do menu de todo mundo. Nada é apagado, e dá pra reativar na aba Inativos.`)
     ) {
       return;
     }
@@ -347,7 +347,7 @@ export default function ProjectsList({
       .select()
       .maybeSingle();
     if (error || !data) {
-      window.alert(`Não deu pra ${arquivar ? "arquivar" : "desarquivar"} "${project.name}". Tente de novo.`);
+      window.alert(`Não deu pra marcar "${project.name}" como ${arquivar ? "inativo" : "ativo"}. Tente de novo.`);
       return;
     }
     setProjects((current) => current.map((p) => (p.id === project.id ? (data as Project) : p)));
@@ -437,27 +437,25 @@ export default function ProjectsList({
         )}
       </div>
 
-      {(totalArquivados > 0 || verArquivados) && (
-        <div className="mb-4 flex gap-1" role="group" aria-label="Situação dos clientes">
-          {[false, true].map((arquivados) => (
-            <button
-              key={String(arquivados)}
-              type="button"
-              aria-pressed={verArquivados === arquivados}
-              onClick={() => setVerArquivados(arquivados)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                verArquivados === arquivados ? "bg-surface-hover text-ink" : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              {arquivados ? `Arquivados (${totalArquivados})` : `Ativos (${projects.length - totalArquivados})`}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mb-4 flex gap-1" role="group" aria-label="Situação dos clientes">
+        {[false, true].map((arquivados) => (
+          <button
+            key={String(arquivados)}
+            type="button"
+            aria-pressed={verArquivados === arquivados}
+            onClick={() => setVerArquivados(arquivados)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+              verArquivados === arquivados ? "bg-surface-hover text-ink" : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {arquivados ? `Inativos (${totalArquivados})` : `Ativos (${projects.length - totalArquivados})`}
+          </button>
+        ))}
+      </div>
 
       {projetosFiltrados.length === 0 && !temFiltroAtivo ? (
         <div className="rounded-2xl border border-line bg-surface">
-          <EmptyState className="py-16" title={verArquivados ? "Nenhum cliente arquivado." : "Nenhum cliente ativo."} />
+          <EmptyState className="py-16" title={verArquivados ? "Nenhum cliente inativo." : "Nenhum cliente ativo."} />
         </div>
       ) : projetosFiltrados.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface">
@@ -660,7 +658,7 @@ function ProjectCard({
   pacote: string | null;
   onRename: () => void;
   onDelete: () => void;
-  // Só a liderança arquiva; ausente = sem o item no menu.
+  // Só a liderança muda ativo/inativo; ausente = sem o item no menu.
   onArquivar?: () => void;
   onResponsaveis: () => void;
   // Abre a janela de tipo de serviço; ausente = a troca não está disponível.
@@ -707,7 +705,7 @@ function ProjectCard({
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {estaArquivado(project) && (
               <span className="inline-flex items-center rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                Arquivado
+                Inativo
               </span>
             )}
             {pacote && (
@@ -781,7 +779,7 @@ function ProjectCard({
         {menuAberto && (
           <div
             role="menu"
-            className="absolute right-0 top-8 z-10 w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-dropdown"
+            className="absolute right-0 top-8 z-10 w-52 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-dropdown"
           >
             <Link
               href={`/projetos/${project.id}`}
@@ -837,7 +835,7 @@ function ProjectCard({
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-surface-hover"
               >
                 <FolderIcon className="h-3.5 w-3.5" />
-                {estaArquivado(project) ? "Desarquivar" : "Arquivar"}
+                {estaArquivado(project) ? "Marcar como ativo" : "Marcar como inativo"}
               </button>
             )}
             <button

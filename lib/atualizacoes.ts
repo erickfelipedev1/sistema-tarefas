@@ -14,8 +14,8 @@ export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-02",
     area: "Clientes",
-    titulo: "Arquivar cliente e ver só o que é seu",
-    texto: "A liderança agora arquiva clientes (menu ⋮ do cartão): eles saem da lista e do menu sem apagar nada, e voltam pela aba Arquivados. Cada pessoa vê na lista e no menu só os clientes em que é responsável ou tem tarefa, e a aba Tarefas do cliente abre nas tarefas dela (dá pra trocar em Todos os responsáveis). A liderança continua vendo tudo. Pedido da Emilly.",
+    titulo: "Cliente ativo ou inativo e ver só o que é seu",
+    texto: "A liderança agora marca clientes como inativos (menu ⋮ do cartão): eles saem da lista e do menu sem apagar nada, ficam na aba Inativos e voltam com Marcar como ativo. Cada pessoa vê na lista e no menu só os clientes em que é responsável ou tem tarefa, e a aba Tarefas do cliente abre nas tarefas dela (dá pra trocar em Todos os responsáveis). A liderança continua vendo tudo. Pedido da Emilly.",
   },
   {
     data: "2026-12-02",
