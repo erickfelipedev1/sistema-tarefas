@@ -686,7 +686,7 @@ export default function TaskBoard({
     const termo = busca.trim().toLowerCase();
     const passa = (t: Task) => {
       if (termo && !t.title.toLowerCase().includes(termo)) return false;
-      if (filtroResponsavel && !t.assigned_to.includes(filtroResponsavel)) {
+      if (filtroResponsavel === "ninguem" ? t.assigned_to.length > 0 : filtroResponsavel && !t.assigned_to.includes(filtroResponsavel)) {
         return false;
       }
       if (filtroEtiqueta && !(ligacoes[t.id] ?? []).includes(filtroEtiqueta)) {
@@ -823,6 +823,7 @@ export default function TaskBoard({
                       {p.name || p.username}
                     </option>
                   ))}
+                  <option value="ninguem">Sem responsável</option>
                 </select>
                 {clientesNoQuadro.length > 0 && (
                   <select
@@ -923,6 +924,20 @@ export default function TaskBoard({
             placeholder="Buscar tarefas..."
             className="w-full sm:w-56"
           />
+          <select
+            value={filtroResponsavel}
+            onChange={(e) => setFiltroResponsavel(e.target.value)}
+            aria-label="Filtrar por responsável"
+            className="h-8 max-w-[220px] rounded-lg border border-line bg-surface px-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+          >
+            <option value="">Todos os responsáveis</option>
+            {responsaveisNoQuadro.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name || p.username}
+              </option>
+            ))}
+            <option value="ninguem">Sem responsável</option>
+          </select>
           {subprojetos.length > 0 && (
             <select
               value={projetoDoFiltro}

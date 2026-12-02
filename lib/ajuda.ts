@@ -63,6 +63,12 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
     palavras: ["carrossel", "story", "stories", "20 imagens", "quantas imagens", "limite", "10 imagens", "fotos"],
   },
   {
+    pergunta: "Como vejo as tarefas de uma pessoa dentro do cliente?",
+    resposta:
+      "Na aba Tarefas do cliente, use o filtro Todos os responsáveis: escolha a pessoa (ou Sem responsável). Vale no Quadro e na Lista e soma com a busca e o filtro de projeto.",
+    palavras: ["filtrar por responsável", "tarefas do cliente", "filtro", "responsável", "pessoa"],
+  },
+  {
     pergunta: "Posso editar um comentário?",
     resposta:
       "Só os seus: na aba Comentários da tarefa, clique em Editar embaixo do comentário que você escreveu (inclusive os feitos pela IA em seu nome). Excluir também vale pro autor e pra liderança.",

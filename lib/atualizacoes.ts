@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-02",
+    area: "Clientes",
+    titulo: "Filtro por responsável nas tarefas do cliente",
+    texto: "Na aba Tarefas do cliente, o novo filtro Todos os responsáveis mostra só as tarefas de uma pessoa (ou as sem responsável), no Quadro e na Lista, junto com a busca e o filtro de projeto. Pedido da Emilly.",
+  },
+  {
+    data: "2026-12-02",
     area: "Tarefas",
     titulo: "A IA marca pessoas e aceita vários responsáveis",
     texto: "Pelo chat (Claude), escrever @Nome num comentário agora marca a pessoa, que recebe o aviso. Dá pra pôr mais de um responsável na tarefa e acrescentar alguém sem tirar quem já está. Pedido da Emilly.",
