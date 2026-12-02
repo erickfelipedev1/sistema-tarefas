@@ -79,6 +79,100 @@ export async function pastaDosVideos(token: string): Promise<string> {
   return (pastaEmCache = dados.id);
 }
 
+// Marca da subpasta de um cliente: a busca é pelo código do cliente, então
+// renomear o cliente (ou a pasta) não cria pasta repetida. A subpasta não leva
+// a MARCA dos arquivos de propósito: assim ela nunca pode ser apagada por aqui.
+const MARCA_DO_CLIENTE = "dhubCliente";
+
+export type ClienteDaPasta = { id: string; nome: string };
+
+// A subpasta do cliente dentro da pasta principal; cria se ainda não existe.
+// Sem cache: se alguém jogar a pasta na lixeira, o próximo envio cria outra em
+// vez de guardar o arquivo dentro da pasta apagada.
+export async function pastaDoCliente(token: string, raiz: string, cliente: ClienteDaPasta): Promise<string> {
+  const cabecalho = { Authorization: `Bearer ${token}` };
+  const nome = cliente.nome.replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(0, 150) || "Cliente";
+  const consulta = encodeURIComponent(
+    `'${raiz}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false and appProperties has { key='${MARCA_DO_CLIENTE}' and value='${cliente.id}' }`
+  );
+  const lista = await fetch(
+    `${API}/files?q=${consulta}&orderBy=createdTime&fields=files(id,name)&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`,
+    { headers: cabecalho, cache: "no-store" }
+  );
+  // Não conseguiu procurar: não cria outra às cegas.
+  if (!lista.ok) throw new Error("Não deu pra procurar a pasta do cliente no Drive.");
+  const { files } = (await lista.json()) as { files?: { id: string; name: string }[] };
+  const achada = files?.[0];
+  if (achada) {
+    if (achada.name !== nome) {
+      await fetch(`${API}/files/${encodeURIComponent(achada.id)}?supportsAllDrives=true`, {
+        method: "PATCH",
+        headers: { ...cabecalho, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nome }),
+        cache: "no-store",
+      }).catch(() => undefined);
+    }
+    return achada.id;
+  }
+  const criada = await fetch(`${API}/files?fields=id&supportsAllDrives=true`, {
+    method: "POST",
+    headers: { ...cabecalho, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: nome,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: [raiz],
+      appProperties: { [MARCA_DO_CLIENTE]: cliente.id },
+    }),
+    cache: "no-store",
+  });
+  const dados = (await criada.json().catch(() => ({}))) as { id?: string };
+  if (!criada.ok || !dados.id) throw new Error("Não deu pra criar a pasta do cliente no Drive.");
+  return dados.id;
+}
+
+// Onde o envio cai: a subpasta do cliente ou, sem cliente (ou se a subpasta
+// falhar), a pasta principal. A organização nunca pode impedir um envio.
+async function pastaDeDestino(token: string, cliente?: ClienteDaPasta | null): Promise<string> {
+  const raiz = await pastaDosVideos(token);
+  if (!cliente) return raiz;
+  return pastaDoCliente(token, raiz, cliente).catch(() => raiz);
+}
+
+// Ids dos arquivos que ainda estão soltos na pasta principal.
+export async function arquivosSoltos(token: string): Promise<{ raiz: string; ids: string[] }> {
+  const raiz = await pastaDosVideos(token);
+  const consulta = encodeURIComponent(
+    `'${raiz}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false`
+  );
+  const ids: string[] = [];
+  let pagina = "";
+  do {
+    const resposta = await fetch(
+      `${API}/files?q=${consulta}&fields=nextPageToken,files(id)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pagina ? `&pageToken=${encodeURIComponent(pagina)}` : ""}`,
+      { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+    );
+    if (!resposta.ok) throw new Error(`Não deu pra listar a pasta do Drive (${resposta.status}).`);
+    const dados = (await resposta.json()) as { nextPageToken?: string; files?: { id: string }[] };
+    ids.push(...(dados.files ?? []).map((f) => f.id));
+    pagina = dados.nextPageToken ?? "";
+  } while (pagina);
+  return { raiz, ids };
+}
+
+// Muda o arquivo de pasta. O código, o link e as permissões continuam os mesmos.
+export async function moverArquivo(token: string, id: string, de: string, para: string): Promise<boolean> {
+  const resposta = await fetch(
+    `${API}/files/${encodeURIComponent(id)}?addParents=${encodeURIComponent(para)}&removeParents=${encodeURIComponent(de)}&fields=id&supportsAllDrives=true`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+    }
+  );
+  return resposta.ok;
+}
+
 // Abre a sessão de envio (resumível). O navegador manda o arquivo direto pro
 // Google por essa URL, em pedaços — o arquivo não passa pelo servidor do
 // d.hub (a Vercel não aceita corpo grande). "origem" é o endereço do d.hub no
@@ -88,6 +182,7 @@ export async function abrirSessaoDeEnvio(opcoes: {
   tipoMime: string;
   tamanho: number;
   origem: string;
+  cliente?: ClienteDaPasta | null;
 }): Promise<string> {
   const token = await tokenDoDrive();
   const abrir = async (pasta: string) =>
@@ -103,12 +198,12 @@ export async function abrirSessaoDeEnvio(opcoes: {
       body: JSON.stringify({ name: opcoes.nome, parents: [pasta], appProperties: MARCA }),
       cache: "no-store",
     });
-  let resposta = await abrir(await pastaDosVideos(token));
+  let resposta = await abrir(await pastaDeDestino(token, opcoes.cliente));
   // A pasta guardada na memória pode ter sido apagada ou ido pra lixeira:
   // esquece e procura (ou cria) de novo, uma vez.
   if (resposta.status === 404 && !process.env.GOOGLE_DRIVE_FOLDER_ID) {
     pastaEmCache = null;
-    resposta = await abrir(await pastaDosVideos(token));
+    resposta = await abrir(await pastaDeDestino(token, opcoes.cliente));
   }
   const sessao = resposta.headers.get("location");
   if (!resposta.ok || !sessao) {

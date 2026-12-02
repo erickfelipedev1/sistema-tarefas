@@ -1163,6 +1163,7 @@ export default function TaskModal({
           {aba === "anexos" && current && (
             <AnexosTab
               taskId={current.id}
+              projectId={current.project_id}
               pageId={current.page_id}
               currentUserLabel={currentUserLabel}
             />
@@ -1493,10 +1494,13 @@ function ChecklistTab({
 
 function AnexosTab({
   taskId,
+  projectId,
   pageId,
   currentUserLabel,
 }: {
   taskId: string;
+  // Cliente da tarefa: arquivo que vai pro Drive cai na pasta dele.
+  projectId: string | null;
   pageId: string | null;
   currentUserLabel: string;
 }) {
@@ -1566,8 +1570,10 @@ function AnexosTab({
       let caminho = "";
       const ehVideo = arquivo.type.startsWith("video/") || tipoDoArquivoPeloNome(arquivo.name) === "video";
       if (arquivo.size > LIMITE_DO_SUPABASE || ehVideo) {
-        const r = await enviarAnexoParaODrive(arquivo, (f) =>
-          setProgresso(`Enviando${quantos} pro Google Drive... ${Math.round(f * 100)}%`)
+        const r = await enviarAnexoParaODrive(
+          arquivo,
+          (f) => setProgresso(`Enviando${quantos} pro Google Drive... ${Math.round(f * 100)}%`),
+          projectId
         );
         if ("erro" in r) {
           // Vídeo que cabe no Supabase não se perde se o Drive falhar: segue pra lá.

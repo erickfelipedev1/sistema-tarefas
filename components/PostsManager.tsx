@@ -516,8 +516,11 @@ export default function PostsManager({
   // vira um item do Drive no post.
   async function mandarProDrive(arquivo: File, tipo: TipoDeMidia, rotulo: string, postId: string) {
     setSalvando(`Enviando ${rotulo} pro Google Drive... 0%`);
-    const r = await enviarMidiaParaODrive(arquivo, tipo, (f) =>
-      setSalvando(`Enviando ${rotulo} pro Google Drive... ${Math.round(f * 100)}%`)
+    const r = await enviarMidiaParaODrive(
+      arquivo,
+      tipo,
+      (f) => setSalvando(`Enviando ${rotulo} pro Google Drive... ${Math.round(f * 100)}%`),
+      projectId
     );
     if ("erro" in r) return r;
     return { media: midiaDoDrive(projectId, postId, r.id, arquivo.name, arquivo.size, tipo) };

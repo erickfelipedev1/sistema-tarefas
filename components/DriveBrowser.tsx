@@ -247,7 +247,11 @@ export default function DriveBrowser({
     if (grande) {
       // Passou do limite do Supabase: vai direto pro Google Drive (com progresso).
       setProgresso("Enviando pro Google Drive... 0%");
-      const r = await enviarAnexoParaODrive(arquivo, (f) => setProgresso(`Enviando pro Google Drive... ${Math.round(f * 100)}%`));
+      const r = await enviarAnexoParaODrive(
+        arquivo,
+        (f) => setProgresso(`Enviando pro Google Drive... ${Math.round(f * 100)}%`),
+        projectId
+      );
       setProgresso(null);
       if ("erro" in r) {
         window.alert(

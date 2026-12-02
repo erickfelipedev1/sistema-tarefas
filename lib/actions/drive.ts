@@ -29,9 +29,23 @@ async function logado() {
   return !!user;
 }
 
+// O cliente do envio, lido no banco com a sessão da própria pessoa (o nome da
+// pasta nunca vem do navegador). Sem cliente, o arquivo fica na pasta principal.
+async function clienteDoEnvio(projectId?: string | null) {
+  if (typeof projectId !== "string" || !/^[0-9a-f-]{36}$/i.test(projectId)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle();
+  return data ? { id: data.id as string, nome: String(data.name ?? "") } : null;
+}
+
 export type SessaoDeEnvio = { url: string } | { erro: string; naoConfigurado?: boolean };
 
-export async function iniciarEnvioParaODrive(nome: string, tamanho: number, tipoMime: string): Promise<SessaoDeEnvio> {
+export async function iniciarEnvioParaODrive(
+  nome: string,
+  tamanho: number,
+  tipoMime: string,
+  projectId?: string | null
+): Promise<SessaoDeEnvio> {
   if (!(await logado())) return { erro: "Sessão expirada. Entre de novo." };
   if (!driveConfigurado()) {
     return { erro: "O Google Drive ainda não foi configurado no d.hub.", naoConfigurado: true };
@@ -60,7 +74,8 @@ export async function iniciarEnvioParaODrive(nome: string, tamanho: number, tipo
   }
 
   try {
-    const url = await abrirSessaoDeEnvio({ nome: limpo || "video", tipoMime: tipoMime.toLowerCase(), tamanho, origem });
+    const cliente = await clienteDoEnvio(projectId);
+    const url = await abrirSessaoDeEnvio({ nome: limpo || "video", tipoMime: tipoMime.toLowerCase(), tamanho, origem, cliente });
     return { url };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Não deu pra abrir o envio pro Drive." };
@@ -91,8 +106,13 @@ export async function descartarVideoDoDrive(id: string): Promise<void> {
 }
 
 // Anexo grande de tarefa (passa do limite do Supabase): qualquer tipo de
-// arquivo vai pro Drive, na mesma pasta, liberado pra quem tem o link.
-export async function iniciarEnvioDeAnexoParaODrive(nome: string, tamanho: number, tipoMime: string): Promise<SessaoDeEnvio> {
+// arquivo vai pro Drive, na pasta do cliente, liberado pra quem tem o link.
+export async function iniciarEnvioDeAnexoParaODrive(
+  nome: string,
+  tamanho: number,
+  tipoMime: string,
+  projectId?: string | null
+): Promise<SessaoDeEnvio> {
   if (!(await logado())) return { erro: "Sessão expirada. Entre de novo." };
   if (!driveConfigurado()) {
     return { erro: "O Google Drive ainda não foi configurado no d.hub.", naoConfigurado: true };
@@ -114,7 +134,8 @@ export async function iniciarEnvioDeAnexoParaODrive(nome: string, tamanho: numbe
     return { erro: "Origem do pedido inválida." };
   }
   try {
-    const url = await abrirSessaoDeEnvio({ nome: limpo || "arquivo", tipoMime: tipo, tamanho, origem });
+    const cliente = await clienteDoEnvio(projectId);
+    const url = await abrirSessaoDeEnvio({ nome: limpo || "arquivo", tipoMime: tipo, tamanho, origem, cliente });
     return { url };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Não deu pra abrir o envio pro Drive." };

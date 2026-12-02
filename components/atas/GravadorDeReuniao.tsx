@@ -45,11 +45,14 @@ function extensao(mime: string): string {
 // tentar de novo ou baixar: nunca se perde.
 export default function GravadorDeReuniao({
   ataId,
+  projectId,
   temGravacao,
   aoGravado,
   aoMudarOcupado,
 }: {
   ataId: string;
+  // Cliente da reunião: gravação grande cai na pasta dele no Drive.
+  projectId?: string | null;
   temGravacao: boolean;
   aoGravado: (gravacao: GravacaoEnviada) => Promise<string | null>;
   // Avisa o formulário enquanto grava/envia (ou há gravação por enviar), pra ele
@@ -215,8 +218,10 @@ export default function GravadorDeReuniao({
       // Não cabe no Supabase: vai pro Google Drive do d.hub (direto do navegador).
       setProgresso("Enviando a gravação pro Google Drive... 0%");
       const arquivo = new File([blob], `gravacao-da-reuniao.${extensao(mime)}`, { type: mime || "audio/webm" });
-      const r = await enviarAnexoParaODrive(arquivo, (f) =>
-        setProgresso(`Enviando a gravação pro Google Drive... ${Math.round(f * 100)}%`)
+      const r = await enviarAnexoParaODrive(
+        arquivo,
+        (f) => setProgresso(`Enviando a gravação pro Google Drive... ${Math.round(f * 100)}%`),
+        projectId
       );
       setProgresso(null);
       if ("erro" in r) {

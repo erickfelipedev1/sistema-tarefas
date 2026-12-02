@@ -86,10 +86,11 @@ function colocar(
 // de 0 a 1. Devolve o código do arquivo no Drive, já liberado pra visualização.
 export async function enviarVideoParaODrive(
   arquivo: File,
-  aoProgresso: (fracao: number) => void
+  aoProgresso: (fracao: number) => void,
+  projectId?: string | null
 ): Promise<ResultadoDoEnvio> {
   try {
-    return await enviar(arquivo, aoProgresso);
+    return await enviar(arquivo, aoProgresso, "video", projectId);
   } catch {
     // Qualquer exceção (rede, sessão expirada, servidor fora) vira mensagem:
     // o formulário nunca fica preso em "salvando".
@@ -104,18 +105,23 @@ export async function enviarVideoParaODrive(
 export async function enviarMidiaParaODrive(
   arquivo: File,
   tipo: TipoDeMidia,
-  aoProgresso: (fracao: number) => void
+  aoProgresso: (fracao: number) => void,
+  projectId?: string | null
 ): Promise<ResultadoDoEnvio> {
-  return tipo === "video" ? enviarVideoParaODrive(arquivo, aoProgresso) : enviarAnexoParaODrive(arquivo, aoProgresso);
+  return tipo === "video"
+    ? enviarVideoParaODrive(arquivo, aoProgresso, projectId)
+    : enviarAnexoParaODrive(arquivo, aoProgresso, projectId);
 }
 
-// Anexo grande de tarefa (qualquer tipo de arquivo): mesmo envio, mesma pasta.
+// Anexo grande de tarefa (qualquer tipo de arquivo): mesmo envio.
+// "projectId" é o cliente: o arquivo cai na subpasta dele.
 export async function enviarAnexoParaODrive(
   arquivo: File,
-  aoProgresso: (fracao: number) => void
+  aoProgresso: (fracao: number) => void,
+  projectId?: string | null
 ): Promise<ResultadoDoEnvio> {
   try {
-    return await enviar(arquivo, aoProgresso, "anexo");
+    return await enviar(arquivo, aoProgresso, "anexo", projectId);
   } catch {
     return {
       erro: await mensagemDaFalha("Não deu pra enviar o arquivo pro Drive agora. Confira a conexão e tente de novo.", "o arquivo"),
@@ -126,7 +132,8 @@ export async function enviarAnexoParaODrive(
 async function enviar(
   arquivo: File,
   aoProgresso: (fracao: number) => void,
-  modo: "video" | "anexo" = "video"
+  modo: "video" | "anexo" = "video",
+  projectId?: string | null
 ): Promise<ResultadoDoEnvio> {
   const iniciar = modo === "anexo" ? iniciarEnvioDeAnexoParaODrive : iniciarEnvioParaODrive;
   const liberar = modo === "anexo" ? liberarAnexoDoDrive : liberarVideoDoDrive;
@@ -134,7 +141,8 @@ async function enviar(
   const sessao = await iniciar(
     arquivo.name,
     arquivo.size,
-    arquivo.type || (modo === "anexo" ? "application/octet-stream" : "video/mp4")
+    arquivo.type || (modo === "anexo" ? "application/octet-stream" : "video/mp4"),
+    projectId
   );
   if (!("url" in sessao)) return { erro: sessao.erro, naoConfigurado: sessao.naoConfigurado };
 

@@ -611,6 +611,7 @@ function FormDaAta({
         <p className="mb-1 text-xs font-medium text-ink-muted">Gravação da reunião</p>
         <GravadorDeReuniao
           ataId={ata.id}
+          projectId={ata.project_id}
           temGravacao={!!ata.audio_path}
           aoGravado={aoGravado}
           aoMudarOcupado={setGravando}
