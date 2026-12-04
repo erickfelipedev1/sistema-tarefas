@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-04",
+    area: "Tarefas",
+    titulo: "Anexos em duas pastas: referência e entrega",
+    texto: "A aba Anexos da tarefa agora tem Anexos de referência e Anexos de entrega, cada uma com sua área para enviar. Dá pra mover um arquivo de uma pasta pra outra e baixar cada pasta de uma vez. O que já estava anexado ficou em referência. Pedido da Mariana.",
+  },
+  {
     data: "2026-12-02",
     area: "Tarefas",
     titulo: "Comentários mais novos em cima",

@@ -1307,7 +1307,7 @@ Retorna: confirmação com o total de horas da tarefa.`,
       "now_anexar_arquivo",
       {
         title: "Anexar arquivo numa tarefa",
-        description: `Anexa um arquivo numa tarefa (aba "Anexos").
+        description: `Anexa um arquivo numa tarefa (aba "Anexos", que tem duas pastas: referência e entrega).
 
 Mande o conteúdo de UM destes jeitos:
   - conteudo_texto: pra arquivos de texto que você mesmo gerou (roteiro, briefing, lista, .md, .txt, .csv...).
@@ -1319,6 +1319,7 @@ Args:
   - nome_arquivo (string, obrigatório): nome com extensão, ex: "briefing.md" ou "proposta.pdf".
   - conteudo_texto (string, opcional): conteúdo em texto.
   - conteudo_base64 (string, opcional): conteúdo binário em base64.
+  - pasta (opcional): "referencia" (padrão: briefing, material de apoio) ou "entrega" (o trabalho pronto).
   - projeto (string, opcional): nome do projeto, pra desambiguar.
 
 Retorna: confirmação com o link do arquivo.`,
@@ -1327,6 +1328,7 @@ Retorna: confirmação com o link do arquivo.`,
           nome_arquivo: z.string().min(1).max(200).describe('Nome do arquivo com extensão (ex: "briefing.md").'),
           conteudo_texto: z.string().max(2_000_000).optional().describe("Conteúdo em texto (arquivos de texto)."),
           conteudo_base64: z.string().max(14_000_000).optional().describe("Conteúdo binário em base64 (PDF, imagem...)."),
+          pasta: z.enum(["referencia", "entrega"]).optional().describe('Pasta do anexo: "referencia" (padrão) ou "entrega".'),
           projeto: z.string().max(200).optional().describe("Nome do projeto, pra desambiguar (opcional)."),
         },
         annotations: {
@@ -1336,7 +1338,7 @@ Retorna: confirmação com o link do arquivo.`,
           openWorldHint: false,
         },
       },
-      async ({ tarefa, nome_arquivo, conteudo_texto, conteudo_base64, projeto }, extra) => {
+      async ({ tarefa, nome_arquivo, conteudo_texto, conteudo_base64, pasta, projeto }, extra) => {
         try {
           const perfil = perfilDoContexto(extra as ContextoFerramenta);
           const admin = createAdminClient();
@@ -1382,6 +1384,7 @@ Retorna: confirmação com o link do arquivo.`,
             file_name: nome,
             file_path: caminho,
             uploaded_by_label: `${perfil.nome} (via IA)`,
+            pasta: pasta ?? "referencia",
           });
           if (error) {
             return { isError: true, content: [{ type: "text", text: `Erro ao registrar o anexo: ${error.message}` }] };
@@ -1396,7 +1399,7 @@ Retorna: confirmação com o link do arquivo.`,
           const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://sistema-tarefas-five.vercel.app"}${linkDoArquivo("task-attachments", caminho)}`;
 
           return {
-            content: [{ type: "text", text: `Arquivo "${nome}" anexado em "${alvo.title}". ${url}` }],
+            content: [{ type: "text", text: `Arquivo "${nome}" anexado em "${alvo.title}" (${pasta === "entrega" ? "entrega" : "referência"}). ${url}` }],
           };
         } catch (error) {
           return { isError: true, content: [{ type: "text", text: mensagemDeErro(error) }] };

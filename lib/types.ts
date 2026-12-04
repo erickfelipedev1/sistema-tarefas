@@ -102,7 +102,11 @@ export interface TaskAttachment {
   file_path: string;
   uploaded_by_label: string | null;
   created_at: string;
+  // Pasta do anexo na tarefa (migration 0140).
+  pasta?: PastaDoAnexo;
 }
+
+export type PastaDoAnexo = "referencia" | "entrega";
 
 export interface TaskHourEntry {
   id: string;

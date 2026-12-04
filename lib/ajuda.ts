@@ -162,13 +162,13 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
   {
     pergunta: "Como anexo arquivos? Dá pra mandar vários?",
     resposta:
-      "Na aba Anexos da tarefa, clique na área \"Anexar arquivos\" e marque quantos quiser, ou arraste os arquivos pra lá. No celular, use o botão \"Escolher fotos e vídeos (vários)\" pra marcar várias da galeria; no seletor de arquivos, segure o dedo num item pra marcar mais de um. Vídeo (de qualquer tamanho) e arquivo acima de 45 MB vão sozinhos pro Google Drive do d.hub, na pasta do cliente da tarefa, e aparecem na lista como os outros (com o selo D).",
-    palavras: ["anexar", "anexo", "subir arquivo", "enviar arquivo", "vários arquivos", "upload", "arrastar", "arquivo grande", "drive"],
+      "Na aba Anexos da tarefa há duas pastas: Anexos de referência e Anexos de entrega. Clique na área \"Anexar em Referência\" ou \"Anexar em Entrega\" e marque quantos quiser, ou arraste os arquivos pra lá. Se ficou na pasta errada, use o botão com a seta ao lado do arquivo pra mover. No celular, use o botão \"Escolher fotos e vídeos (vários)\" pra marcar várias da galeria; no seletor de arquivos, segure o dedo num item pra marcar mais de um. Vídeo (de qualquer tamanho) e arquivo acima de 45 MB vão sozinhos pro Google Drive do d.hub, na pasta do cliente da tarefa, e aparecem na lista como os outros (com o selo D).",
+    palavras: ["anexar", "anexo", "referência", "entrega", "pasta de anexos", "subir arquivo", "enviar arquivo", "vários arquivos", "upload", "arrastar", "arquivo grande", "drive"],
   },
   {
     pergunta: "Como vejo ou baixo os anexos?",
     resposta:
-      "Na aba Anexos da tarefa, clique no arquivo pra ver ali mesmo (imagem, vídeo, áudio, PDF). As setas passam de um pro outro. \"Baixar\" baixa um, e \"Baixar todos\" baixa tudo (no computador o navegador pode pedir pra permitir vários downloads). Os que estão no Google Drive ficam fora do \"Baixar todos\": baixe pelo Baixar de cada um, que abre o Drive em outra aba.",
+      "Na aba Anexos da tarefa, clique no arquivo pra ver ali mesmo (imagem, vídeo, áudio, PDF). As setas passam de um pro outro dentro da mesma pasta. \"Baixar\" baixa um, e \"Baixar todos\" baixa a pasta inteira (no computador o navegador pode pedir pra permitir vários downloads). Os que estão no Google Drive ficam fora do \"Baixar todos\": baixe pelo Baixar de cada um, que abre o Drive em outra aba.",
     palavras: ["anexo", "baixar", "download", "ver arquivo", "pré-visualização", "baixar todos"],
   },
   {

@@ -7,7 +7,7 @@ import EditorDeTexto from "@/components/EditorDeTexto";
 import { erroDeHorario } from "@/lib/horarios";
 import { LIMITE_DO_HTML, htmlParaTexto, idsDeMencoes, sanitizarHtml, textoParaHtml } from "@/lib/texto-rico";
 import { nomeSeguro } from "@/lib/nome-arquivo";
-import { embedDoAnexo, idDoDriveDoAnexo, linkDoAnexo, linkParaBaixarAnexo, miniaturaDoAnexoNoDrive, PREFIXO_DO_DRIVE } from "@/lib/anexos";
+import { embedDoAnexo, idDoDriveDoAnexo, linkDoAnexo, linkParaBaixarAnexo, miniaturaDoAnexoNoDrive, pastaDoAnexo, PASTAS_DE_ANEXOS, PREFIXO_DO_DRIVE } from "@/lib/anexos";
 import { enviarAnexoParaODrive, LIMITE_DO_SUPABASE } from "@/lib/drive-upload";
 import { descartarAnexoDoDrive } from "@/lib/actions/drive";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +26,7 @@ import type {
   TaskAttachment,
   TaskComment,
   TaskStatus,
+  PastaDoAnexo,
 } from "@/lib/types";
 import { STATUS_OPTIONS, REPEAT_OPTIONS } from "@/lib/task-options";
 import {
@@ -1536,6 +1537,11 @@ function AnexosTab({
               const id = (payload.old as TaskAttachment).id;
               return current.filter((a) => a.id !== id);
             }
+            if (payload.eventType === "UPDATE") {
+              const novo = payload.new as TaskAttachment;
+              if (novo.task_id !== taskId) return current;
+              return current.map((a) => (a.id === novo.id ? novo : a));
+            }
             return current;
           });
         }
@@ -1556,10 +1562,13 @@ function AnexosTab({
   // "drive:<código>". Vídeo pesava quase todo o espaço do plano do Supabase.
   const LIMITE_MB = Math.round(LIMITE_DO_SUPABASE / 1024 / 1024);
   const [progresso, setProgresso] = useState<string | null>(null);
-  const [sobreArea, setSobreArea] = useState(false);
-  async function enviarArquivos(arquivos: File[]) {
+  // A pasta sob o arquivo arrastado e a que está recebendo o envio.
+  const [sobreArea, setSobreArea] = useState<PastaDoAnexo | null>(null);
+  const [enviandoEm, setEnviandoEm] = useState<PastaDoAnexo>("referencia");
+  async function enviarArquivos(arquivos: File[], pasta: PastaDoAnexo) {
     if (arquivos.length === 0 || enviando) return;
     setEnviando(true);
+    setEnviandoEm(pasta);
     const semDrive: string[] = [];
     const falhas: string[] = [];
     let atuais = anexos;
@@ -1595,7 +1604,7 @@ function AnexosTab({
       }
       const { data, error } = await supabase
         .from("task_attachments")
-        .insert({ task_id: taskId, file_name: arquivo.name, file_path: caminho, uploaded_by_label: currentUserLabel })
+        .insert({ task_id: taskId, file_name: arquivo.name, file_path: caminho, uploaded_by_label: currentUserLabel, pasta })
         .select()
         .single();
       if (error || !data) {
@@ -1607,7 +1616,8 @@ function AnexosTab({
         continue;
       }
       atuais = atuais.some((a) => a.id === data.id) ? atuais : [data, ...atuais];
-      setAnexos(atuais);
+      // Em cima do que está na tela agora: dá pra mover ou remover durante o envio.
+      setAnexos((cur) => (cur.some((a) => a.id === data.id) ? cur : [data, ...cur]));
     }
     setEnviando(false);
     setProgresso(null);
@@ -1621,10 +1631,21 @@ function AnexosTab({
     if (avisos.length) window.alert(avisos.join("\n\n"));
   }
 
-  async function enviarArquivo(e: React.ChangeEvent<HTMLInputElement>) {
+  async function enviarArquivo(e: React.ChangeEvent<HTMLInputElement>, pasta: PastaDoAnexo) {
     const arquivos = Array.from(e.target.files ?? []);
     e.target.value = "";
-    await enviarArquivos(arquivos);
+    await enviarArquivos(arquivos, pasta);
+  }
+
+  // Muda o anexo de pasta (na tela na hora; volta se o banco recusar).
+  async function mover(anexo: TaskAttachment, pasta: PastaDoAnexo) {
+    const trocar = (p: PastaDoAnexo) => setAnexos((cur) => cur.map((a) => (a.id === anexo.id ? { ...a, pasta: p } : a)));
+    trocar(pasta);
+    const { data, error } = await supabase.from("task_attachments").update({ pasta }).eq("id", anexo.id).select("id");
+    if (error || !data?.length) {
+      trocar(pastaDoAnexo(anexo));
+      window.alert("Não deu pra mover o anexo. Tente de novo.");
+    }
   }
 
   async function remover(anexo: TaskAttachment) {
@@ -1638,7 +1659,10 @@ function AnexosTab({
   }
 
   // Pré-visualização: clicar no anexo abre aqui dentro (setas passam pro próximo).
-  const [vendo, setVendo] = useState<number | null>(null);
+  // As setas passam pelos arquivos da mesma pasta.
+  const [vendo, setVendo] = useState<{ pasta: PastaDoAnexo; indice: number } | null>(null);
+  const daPasta = (pasta: PastaDoAnexo) => anexos.filter((a) => pastaDoAnexo(a) === pasta);
+  const vendoLista = vendo ? daPasta(vendo.pasta) : [];
 
   // Miniaturas das imagens: os links assinados de todas saem num pedido só
   // (em vez de cada miniatura passar pela rota /arquivos), direto do
@@ -1672,131 +1696,158 @@ function AnexosTab({
   }, [caminhosDasImagens]);
 
   return (
-    <div>
-      <label
-        onDragOver={(e) => {
-          if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) {
-            e.preventDefault();
-            setSobreArea(true);
-          }
-        }}
-        onDragLeave={() => setSobreArea(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setSobreArea(false);
-          enviarArquivos(Array.from(e.dataTransfer.files ?? []));
-        }}
-        className={`mb-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
-          sobreArea ? "border-brand bg-brand/10" : "border-line hover:border-brand/50 hover:bg-surface-hover/40"
-        } ${enviando ? "pointer-events-none opacity-70" : ""}`}
-      >
-        <span className="text-sm font-medium text-ink">
-          {progresso ?? (sobreArea ? "Solte os arquivos aqui" : "Anexar arquivos")}
-        </span>
-        <span className="text-xs text-ink-muted">
-          Clique pra escolher (dá pra marcar vários) ou arraste pra cá · acima de {LIMITE_MB} MB vai pro Google Drive
-        </span>
-        <input type="file" multiple onChange={enviarArquivo} disabled={enviando} className="sr-only" />
-      </label>
-      {/* No celular, o seletor de "arquivos" só marca vários segurando o dedo num
-          item. Este abre a galeria de fotos e vídeos, que tem marcação direta. */}
-      <label
-        className={`mb-3 hidden cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover [@media(pointer:coarse)]:flex ${
-          enviando ? "pointer-events-none opacity-70" : ""
-        }`}
-      >
-        Escolher fotos e vídeos (vários)
-        <input type="file" multiple accept="image/*,video/*" onChange={enviarArquivo} disabled={enviando} className="sr-only" />
-      </label>
-      {anexos.length > 1 && (
-        <div className="mb-2 flex justify-end">
-          <BaixarTodosOsAnexos
-            anexos={anexos.map((a) => ({
-              nome: a.file_name,
-              url: linkParaBaixarAnexo(a.file_path, a.file_name),
-              noDrive: !!idDoDriveDoAnexo(a.file_path),
-            }))}
-          />
-        </div>
-      )}
-      <div className="space-y-1">
-        {anexos.map((a, indice) => (
-          <div
-            key={a.id}
-            className="flex items-center justify-between gap-2 rounded-md border border-line px-3 py-2"
-          >
-            <button
-              type="button"
-              onClick={() => setVendo(indice)}
-              title="Visualizar"
-              className="flex min-w-0 items-center gap-2 text-left text-sm text-ink hover:underline"
-            >
-              {idDoDriveDoAnexo(a.file_path) ? (
-                <MiniaturaDoDrive
-                  url={miniaturaDoAnexoNoDrive(a.file_path) ?? ""}
-                  extensao={(a.file_name.split(".").pop() ?? "").slice(0, 4)}
+    <div className="space-y-4">
+      {PASTAS_DE_ANEXOS.map((pasta) => {
+        const lista = daPasta(pasta.chave);
+        const outra = PASTAS_DE_ANEXOS.find((p) => p.chave !== pasta.chave)!;
+        const aqui = enviando && enviandoEm === pasta.chave;
+        return (
+          <section key={pasta.chave} aria-label={pasta.titulo} className="rounded-xl border border-line bg-canvas/40 p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold text-ink">
+                {pasta.icone} {pasta.titulo} <span className="font-normal text-ink-muted">({lista.length})</span>
+              </h4>
+              {lista.length > 1 && (
+                <BaixarTodosOsAnexos
+                  anexos={lista.map((a) => ({
+                    nome: a.file_name,
+                    url: linkParaBaixarAnexo(a.file_path, a.file_name),
+                    noDrive: !!idDoDriveDoAnexo(a.file_path),
+                  }))}
                 />
-              ) : tipoDoArquivoPeloNome(a.file_name) === "imagem" && !falhas.has(a.file_path) && miniaturas[a.file_path] !== "" ? (
-                <span className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded border border-line bg-canvas">
-                  {miniaturas[a.file_path] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={miniaturas[a.file_path]}
-                      alt=""
-                      decoding="async"
-                      onError={() => setFalhas((atual) => new Set(atual).add(a.file_path))}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="absolute inset-0 animate-pulse bg-surface-hover" aria-hidden="true" />
-                  )}
-                </span>
-              ) : tipoDoArquivoPeloNome(a.file_name) === "video" ? (
-                <MiniaturaDeVideo />
-              ) : (
-                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded border border-line bg-canvas text-[10px] font-semibold uppercase text-ink-muted">
-                  {(a.file_name.split(".").pop() ?? "").slice(0, 4) || "📎"}
-                </span>
               )}
-              <span className="truncate">{a.file_name}</span>
-            </button>
-            <div className="flex flex-shrink-0 items-center gap-3">
-              <a
-                href={linkParaBaixarAnexo(a.file_path, a.file_name)}
-                download={a.file_name}
-                // Do Drive abre em outra aba (arquivo grande: o Drive pede pra confirmar).
-                target={idDoDriveDoAnexo(a.file_path) ? "_blank" : undefined}
-                rel={idDoDriveDoAnexo(a.file_path) ? "noopener noreferrer" : undefined}
-                title={`Baixar ${a.file_name}`}
-                aria-label={`Baixar ${a.file_name}`}
-                className="flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
-              >
-                <DownloadIcon className="h-3.5 w-3.5" />
-                Baixar
-              </a>
-              <button
-                onClick={() => remover(a)}
-                aria-label={`Remover ${a.file_name}`}
-                className="text-xs text-ink-muted hover:text-danger"
-              >
-                ✕
-              </button>
             </div>
-          </div>
-        ))}
-        {anexos.length === 0 && (
-          <p className="text-xs text-ink-muted">Nenhum anexo ainda.</p>
-        )}
-      </div>
-      {vendo !== null && anexos.length > 0 && (
+            <label
+              onDragOver={(e) => {
+                if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) {
+                  e.preventDefault();
+                  setSobreArea(pasta.chave);
+                }
+              }}
+              onDragLeave={() => setSobreArea(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setSobreArea(null);
+                enviarArquivos(Array.from(e.dataTransfer.files ?? []), pasta.chave);
+              }}
+              className={`mb-2 flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed px-4 py-3 text-center transition-colors ${
+                sobreArea === pasta.chave ? "border-brand bg-brand/10" : "border-line hover:border-brand/50 hover:bg-surface-hover/40"
+              } ${enviando ? "pointer-events-none opacity-70" : ""}`}
+            >
+              <span className="text-sm font-medium text-ink">
+                {(aqui ? progresso : null) ??
+                  (sobreArea === pasta.chave ? "Solte os arquivos aqui" : `Anexar em ${pasta.curto}`)}
+              </span>
+              <span className="text-xs text-ink-muted">
+                Clique pra escolher (dá pra marcar vários) ou arraste pra cá · acima de {LIMITE_MB} MB vai pro Google Drive
+              </span>
+              <input type="file" multiple onChange={(e) => enviarArquivo(e, pasta.chave)} disabled={enviando} className="sr-only" />
+            </label>
+            {/* No celular, o seletor de "arquivos" só marca vários segurando o dedo num
+                item. Este abre a galeria de fotos e vídeos, que tem marcação direta. */}
+            <label
+              className={`mb-2 hidden cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover [@media(pointer:coarse)]:flex ${
+                enviando ? "pointer-events-none opacity-70" : ""
+              }`}
+            >
+              Escolher fotos e vídeos (vários)
+              <input
+                type="file"
+                multiple
+                accept="image/*,video/*"
+                onChange={(e) => enviarArquivo(e, pasta.chave)}
+                disabled={enviando}
+                className="sr-only"
+              />
+            </label>
+            <div className="space-y-1">
+            {lista.map((a, indice) => (
+              <div
+                key={a.id}
+                className="flex items-center justify-between gap-2 rounded-md border border-line px-3 py-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => setVendo({ pasta: pasta.chave, indice })}
+                  title="Visualizar"
+                  className="flex min-w-0 items-center gap-2 text-left text-sm text-ink hover:underline"
+                >
+                  {idDoDriveDoAnexo(a.file_path) ? (
+                    <MiniaturaDoDrive
+                      url={miniaturaDoAnexoNoDrive(a.file_path) ?? ""}
+                      extensao={(a.file_name.split(".").pop() ?? "").slice(0, 4)}
+                    />
+                  ) : tipoDoArquivoPeloNome(a.file_name) === "imagem" && !falhas.has(a.file_path) && miniaturas[a.file_path] !== "" ? (
+                    <span className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded border border-line bg-canvas">
+                      {miniaturas[a.file_path] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={miniaturas[a.file_path]}
+                          alt=""
+                          decoding="async"
+                          onError={() => setFalhas((atual) => new Set(atual).add(a.file_path))}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="absolute inset-0 animate-pulse bg-surface-hover" aria-hidden="true" />
+                      )}
+                    </span>
+                  ) : tipoDoArquivoPeloNome(a.file_name) === "video" ? (
+                    <MiniaturaDeVideo />
+                  ) : (
+                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded border border-line bg-canvas text-[10px] font-semibold uppercase text-ink-muted">
+                      {(a.file_name.split(".").pop() ?? "").slice(0, 4) || "📎"}
+                    </span>
+                  )}
+                  <span className="truncate">{a.file_name}</span>
+                </button>
+                <div className="flex flex-shrink-0 items-center gap-3">
+                  <a
+                    href={linkParaBaixarAnexo(a.file_path, a.file_name)}
+                    download={a.file_name}
+                    // Do Drive abre em outra aba (arquivo grande: o Drive pede pra confirmar).
+                    target={idDoDriveDoAnexo(a.file_path) ? "_blank" : undefined}
+                    rel={idDoDriveDoAnexo(a.file_path) ? "noopener noreferrer" : undefined}
+                    title={`Baixar ${a.file_name}`}
+                    aria-label={`Baixar ${a.file_name}`}
+                    className="flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
+                  >
+                    <DownloadIcon className="h-3.5 w-3.5" />
+                    Baixar
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => mover(a, outra.chave)}
+                    title={`Mover para ${outra.titulo}`}
+                    aria-label={`Mover ${a.file_name} para ${outra.titulo}`}
+                    className="text-xs text-ink-muted hover:text-ink"
+                  >
+                    → {outra.curto}
+                  </button>
+                  <button
+                    onClick={() => remover(a)}
+                    aria-label={`Remover ${a.file_name}`}
+                    className="text-xs text-ink-muted hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+              {lista.length === 0 && <p className="text-xs text-ink-muted">Nenhum arquivo aqui ainda.</p>}
+            </div>
+          </section>
+        );
+      })}
+      {vendo !== null && vendoLista.length > 0 && (
         <VisualizadorDeArquivos
-          arquivos={anexos.map((a) => ({
+          arquivos={vendoLista.map((a) => ({
             nome: a.file_name,
             url: linkDoAnexo(a.file_path),
             urlBaixar: linkParaBaixarAnexo(a.file_path, a.file_name),
             embed: embedDoAnexo(a.file_path) ?? undefined,
           }))}
-          inicial={Math.min(vendo, anexos.length - 1)}
+          inicial={Math.min(vendo.indice, vendoLista.length - 1)}
           aoFechar={() => setVendo(null)}
         />
       )}
@@ -2500,21 +2551,27 @@ function ResumoDaTarefa({
         </div>
       )}
 
-      {anexos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-ink">📎 Anexos:</span>
-          {anexos.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => onAbrir("anexos")}
-              className="max-w-[200px] truncate rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink hover:border-brand"
-            >
-              {a.file_name}
-            </button>
-          ))}
-        </div>
-      )}
+      {PASTAS_DE_ANEXOS.map((pasta) => {
+        const lista = anexos.filter((a) => pastaDoAnexo(a) === pasta.chave);
+        if (lista.length === 0) return null;
+        return (
+          <div key={pasta.chave} className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-ink">
+              {pasta.icone} {pasta.curto}:
+            </span>
+            {lista.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => onAbrir("anexos")}
+                className="max-w-[200px] truncate rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink hover:border-brand"
+              >
+                {a.file_name}
+              </button>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
