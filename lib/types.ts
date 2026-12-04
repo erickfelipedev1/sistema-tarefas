@@ -624,6 +624,18 @@ export interface Message {
   mentions?: string[];
 }
 
+// Arquivo anexado a uma ata (migration 0141).
+export interface ArquivoDaAta {
+  id: string;
+  ata_id: string;
+  file_name: string;
+  file_path: string;
+  file_size: number | null;
+  uploaded_by_label: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 // Ata de reunião (migration 0082). project_id null = reunião interna.
 // transcricao_* só o servidor grava (lib/actions/atas.ts).
 export interface Ata {

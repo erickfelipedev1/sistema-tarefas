@@ -252,6 +252,13 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
     palavras: ["lista", "quadro", "visão", "kanban"],
   },
   {
+    pergunta: "Dá pra anexar PDF ou imagem numa ata?",
+    resposta:
+      "Dá. Em Atas (no menu ou dentro do cliente), abra a ata e use Arquivos, em \"Anexar arquivos\", ou arraste pra lá. Vale PDF, imagem, Word, Excel, PowerPoint e texto, até 45 MB cada. Clique no arquivo pra ver, em Baixar pra salvar e no ✕ pra remover. Em ata nova, anexar já salva a ata.",
+    palavras: ["ata", "anexar na ata", "pdf", "imagem", "arquivo", "reunião"],
+    link: { rotulo: "Abrir Atas", href: "/atas" },
+  },
+  {
     pergunta: "Como gravo uma reunião e faço a ata?",
     resposta:
       "Em Atas (no menu ou dentro do cliente), crie a ata e clique em Gravar a reunião. A transcrição sai ao vivo, de graça, no Chrome, Edge ou Safari. Depois, \"Copiar pra montar a ata no Claude\" copia a transcrição com o pedido pronto. Deixe a tela aberta enquanto grava.",

@@ -6,10 +6,11 @@ import { pessoaAtiva } from "@/lib/mencoes";
 import type { Ata, Profile } from "@/lib/types";
 import { formatarDataBR } from "@/lib/format";
 import { htmlParaTexto, sanitizarHtml } from "@/lib/texto-rico";
-import { BUCKET_DAS_GRAVACOES, idDaGravacaoNoDrive } from "@/lib/atas";
+import { BUCKET_DAS_GRAVACOES, BUCKET_DOS_ARQUIVOS, idDaGravacaoNoDrive } from "@/lib/atas";
 import { descartarAnexoDoDrive } from "@/lib/actions/drive";
 import { salvarTranscricaoAoVivo, type RascunhoNaTela } from "@/lib/actions/atas";
 import EditorDeTexto from "../EditorDeTexto";
+import ArquivosDaAta from "./ArquivosDaAta";
 import GravadorDeReuniao, { type GravacaoEnviada } from "./GravadorDeReuniao";
 import TranscricaoDaAta from "./TranscricaoDaAta";
 import { Badge } from "../ui/Badge";
@@ -210,9 +211,13 @@ export default function AtasManager({
   }
 
   async function excluir(ata: Ata) {
-    if (!window.confirm(`Excluir a ata "${ata.title}"${ata.audio_path ? " e a gravação" : ""}? Não dá pra desfazer.`)) return;
+    if (!window.confirm(`Excluir a ata "${ata.title}", com a gravação e os arquivos dela? Não dá pra desfazer.`)) return;
+    // Os registros dos arquivos somem junto com a ata: guarda os caminhos antes.
+    const { data: arquivos, error: erroArquivos } = await supabase.from("ata_arquivos").select("file_path").eq("ata_id", ata.id);
+    if (erroArquivos) return setAviso("Não deu pra excluir a ata. Tente de novo.");
     const { error } = await supabase.from("atas").delete().eq("id", ata.id);
     if (error) return setAviso("Não deu pra excluir a ata. Tente de novo.");
+    if (arquivos?.length) await supabase.storage.from(BUCKET_DOS_ARQUIVOS).remove(arquivos.map((a) => a.file_path as string));
     if (ata.audio_path) await removerGravacao(supabase, ata.audio_path);
     setAtas((atual) => atual.filter((a) => a.id !== ata.id));
     if (abertaId === ata.id) setAbertaId(null);
@@ -330,12 +335,14 @@ export default function AtasManager({
                       ` · ${ata.participant_ids.length} participante${ata.participant_ids.length === 1 ? "" : "s"} da equipe`}
                   </span>
                 </button>
-                {aberta && (
+                {/* Some enquanto a ata está no formulário; ao voltar, relê (os arquivos podem ter mudado). */}
+                {aberta && form?.ata.id !== ata.id && (
                   <LeituraDaAta
                     ata={ata}
                     cliente={cliente}
                     profiles={profiles}
                     podeExcluir={podeExcluir}
+                    currentUserLabel={currentUserLabel}
                     transcricaoPaga={transcricaoPaga}
                     iaLigada={iaLigada}
                     aoEditar={() => editar(ata)}
@@ -367,6 +374,7 @@ function LeituraDaAta({
   cliente,
   profiles,
   podeExcluir,
+  currentUserLabel,
   transcricaoPaga,
   iaLigada,
   aoEditar,
@@ -377,6 +385,7 @@ function LeituraDaAta({
   cliente: string | null;
   profiles: Profile[];
   podeExcluir: boolean;
+  currentUserLabel: string;
   transcricaoPaga: boolean;
   iaLigada: boolean;
   aoEditar: () => void;
@@ -419,6 +428,8 @@ function LeituraDaAta({
           <TranscricaoDaAta ata={ata} aoMudar={aoMudar} transcricaoPaga={transcricaoPaga} iaLigada={iaLigada} />
         </div>
       )}
+
+      <ArquivosDaAta ataId={ata.id} currentUserLabel={currentUserLabel} />
 
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <Button size="sm" variant="secondary" onClick={aoEditar}>
@@ -478,6 +489,7 @@ function FormDaAta({
   const [versao, setVersao] = useState(0);
   // Gravando/enviando: não dá pra salvar nem fechar (perderia o áudio).
   const [gravando, setGravando] = useState(false);
+  const [anexando, setAnexando] = useState(false);
   const ataRef = useRef(ata);
   ataRef.current = ata;
   const salvaRef = useRef(salva);
@@ -583,6 +595,17 @@ function FormDaAta({
     return null;
   }
 
+  // O arquivo precisa da ata no banco: ata nova é salva antes do primeiro envio.
+  async function salvarAntesDeAnexar(): Promise<string | null> {
+    if (salvaRef.current) return null;
+    const r = await gravar(ataRef.current, false);
+    if ("erro" in r) return r.erro;
+    salvaRef.current = true;
+    setSalva(true);
+    aoMudarNaLista(r.ata);
+    return null;
+  }
+
   function aoRascunho(r: RascunhoNaTela) {
     const temTexto = [ata.agenda_html, ata.decisions_html, ata.next_steps_html].some((h) => htmlParaTexto(h).trim());
     if (temTexto && !window.confirm("Substituir a pauta, as decisões e os próximos passos pelo rascunho da IA?")) return;
@@ -607,7 +630,8 @@ function FormDaAta({
     <div className="mb-5 space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <p className="text-sm font-semibold text-ink">{salvaInicial ? "Editar ata" : "Nova ata"}</p>
 
-      <div>
+      {/* Ata nova sendo criada por um anexo: segura o gravador pra não criar a mesma ata duas vezes. */}
+      <div className={anexando && !salva ? "pointer-events-none opacity-60" : ""}>
         <p className="mb-1 text-xs font-medium text-ink-muted">Gravação da reunião</p>
         <GravadorDeReuniao
           ataId={ata.id}
@@ -732,15 +756,27 @@ function FormDaAta({
         </div>
       ))}
 
+      <div>
+        <ArquivosDaAta
+          ataId={ata.id}
+          currentUserLabel={currentUserLabel}
+          prepararAta={salvarAntesDeAnexar}
+          desativado={gravando || salvando}
+          aoMudarOcupado={setAnexando}
+        />
+        {!salva && <p className="text-xs text-ink-muted">Anexar um arquivo já salva a ata.</p>}
+      </div>
+
       {erro && <p className="text-sm text-danger">{erro}</p>}
+      {anexando && <p className="text-xs text-ink-muted">Espere o envio dos arquivos terminar.</p>}
       {gravando && (
         <p className="text-xs text-ink-muted">Termine (ou envie) a gravação antes de salvar ou fechar a ata.</p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" type="button" onClick={aoCancelar} disabled={salvando || gravando}>
+        <Button variant="secondary" type="button" onClick={aoCancelar} disabled={salvando || gravando || anexando}>
           {salva && !salvaInicial ? "Fechar" : "Cancelar"}
         </Button>
-        <Button type="button" onClick={salvar} disabled={salvando || gravando}>
+        <Button type="button" onClick={salvar} disabled={salvando || gravando || anexando}>
           {salvando ? "Salvando..." : "Salvar ata"}
         </Button>
       </div>

@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-04",
+    area: "Atas",
+    titulo: "Arquivos nas atas",
+    texto: "Agora dá pra anexar PDF, imagens e documentos em cada ata (até 45 MB por arquivo), ver ali mesmo, baixar e remover. Pedido da Emilly.",
+  },
+  {
+    data: "2026-12-04",
     area: "Tarefas",
     titulo: "Anexos em duas pastas: referência e entrega",
     texto: "A aba Anexos da tarefa agora tem Anexos de referência e Anexos de entrega, cada uma com sua área para enviar. Dá pra mover um arquivo de uma pasta pra outra e baixar cada pasta de uma vez. O que já estava anexado ficou em referência. Pedido da Mariana.",
