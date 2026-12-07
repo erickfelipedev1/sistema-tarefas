@@ -280,7 +280,13 @@ export default function ProjectsList({
 
   async function handleDelete(project: Project) {
     const confirmado = window.confirm(
-      `Excluir o cliente "${project.name}"? As tarefas e páginas dele voltam para o quadro/wiki "Geral" — nada é apagado.`
+      `Excluir o cliente "${project.name}"? Não dá pra desfazer.
+
+Ficam, sem cliente: tarefas, páginas da Wiki, arquivos do Drive, solicitações e atas (viram reuniões internas).
+
+São APAGADOS: posts, subprojetos, otimizações, mensagens, acesso do cliente ao portal, pacotes e faturas.
+
+Pra só tirar da lista, use "Marcar como inativo".`
     );
     if (!confirmado) return;
 

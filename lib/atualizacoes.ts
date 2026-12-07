@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-04",
+    area: "Clientes",
+    titulo: "Excluir cliente não apaga mais as atas",
+    texto: "Ao excluir um cliente, as atas dele ficam e viram reuniões internas. O aviso de exclusão agora diz o que fica e o que é apagado.",
+  },
+  {
+    data: "2026-12-04",
     area: "Atas",
     titulo: "Arquivos nas atas",
     texto: "Agora dá pra anexar PDF, imagens e documentos em cada ata (até 45 MB por arquivo), ver ali mesmo, baixar e remover. Pedido da Emilly.",
