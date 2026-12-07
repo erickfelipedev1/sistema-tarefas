@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-07",
+    area: "Clientes",
+    titulo: "O agente de IA cria projetos",
+    texto: "Agora dá pra pedir ao agente de IA para criar um projeto dentro de um cliente, com descrição, responsáveis, status e período. Pedido da Emilly.",
+  },
+  {
     data: "2026-12-04",
     area: "Clientes",
     titulo: "Excluir cliente não apaga mais as atas",

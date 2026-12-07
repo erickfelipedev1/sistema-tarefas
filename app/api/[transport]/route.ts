@@ -7,6 +7,7 @@ import { avisarTarefaParaResponsaveis } from "@/lib/push";
 import { verificarTokenPessoal } from "@/lib/mcp-tokens";
 import { registrarFerramentasDeLeitura } from "@/lib/mcp-leitura";
 import { registrarFerramentasDoCalendario } from "@/lib/mcp-calendario";
+import { registrarFerramentasDeProjetos } from "@/lib/mcp-projetos";
 import { definirPrioridade, lerHora, lerPrioridade, PRIORIDADES } from "@/lib/mcp-prioridade-hora";
 import { carregarEquipe, prepararMencoes, resolverResponsaveis } from "@/lib/mcp-pessoas";
 import { avisarMencoesNoCelular } from "@/lib/push";
@@ -112,6 +113,7 @@ const handler = createMcpHandler(
   (server) => {
     registrarFerramentasDeLeitura(server);
     registrarFerramentasDoCalendario(server);
+    registrarFerramentasDeProjetos(server);
 
     server.registerTool(
       "now_listar_projetos",
