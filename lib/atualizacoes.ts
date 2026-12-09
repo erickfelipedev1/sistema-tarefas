@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-09",
+    area: "Sistema",
+    titulo: "O agente de IA mexe na Wiki e faz pedidos de alteração",
+    texto: "Agora dá pra pedir ao agente de IA para criar páginas na Wiki (particulares ou de um cliente), ler e editar as que já existem e criar pedidos de alteração aqui no d.hub, em seu nome. Ao editar, ele acrescenta no fim da página ou troca o texto todo (e não troca se a página tiver imagem, tabela ou anexo, pra não perder nada). Pedido da Emilly.",
+  },
+  {
+    data: "2026-12-09",
     area: "Tarefas",
     titulo: "Responsáveis são avisados de todo comentário novo",
     texto: "Quem é responsável por uma tarefa agora recebe aviso (no sininho e no celular) de qualquer comentário novo nela, sem precisar ser marcado com @. Quem escreveu não recebe o próprio aviso. Pedido da Emilly.",
