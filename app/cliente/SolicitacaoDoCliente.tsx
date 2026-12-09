@@ -174,7 +174,6 @@ export default function SolicitacaoDoCliente({
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               rows={3}
-              maxLength={2000}
               placeholder="Escreva aqui uma informação nova ou uma dúvida para a equipe"
               className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />

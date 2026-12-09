@@ -39,8 +39,6 @@ const URGENCY_TONE: Record<string, BadgeTone> = {
   Urgente: "danger",
 };
 
-const DESCRICAO_MAX = 2000;
-
 const campoClasse =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
 
@@ -605,16 +603,12 @@ export default function TaskRequests({
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-xs font-medium text-ink-muted">Descrição</span>
-                <span className="text-xs text-ink-muted">
-                  {description.length}/{DESCRICAO_MAX}
-                </span>
               </div>
               <textarea
                 value={description}
-                onChange={(e) => setDescription(e.target.value.slice(0, DESCRICAO_MAX))}
+                onChange={(e) => setDescription(e.target.value)}
                 placeholder="Adicione aqui detalhadamente qual é a ideia que você quer desenvolver"
                 rows={5}
-                maxLength={DESCRICAO_MAX}
                 className={campoClasse}
               />
             </div>

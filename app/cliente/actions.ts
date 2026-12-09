@@ -59,6 +59,10 @@ export interface NovaSolicitacaoCliente {
 
 const limitar = (texto: string, max: number) => texto.trim().slice(0, max);
 
+// Descrição e comentários da solicitação não têm limite na tela. Este teto é só
+// uma trava de segurança do servidor (um texto de 100 mil letras já é um livro).
+const TETO_DE_TEXTO = 100_000;
+
 // Igual à solicitação feita pela equipe (components/TaskRequests.tsx): a
 // tarefa já nasce no quadro do cliente, com página na Wiki, e o pedido fica
 // registrado em Solicitações — atribuído ao responsável do cliente (ou, sem
@@ -72,7 +76,7 @@ export async function enviarSolicitacaoCliente(
   const titulo = limitar(dados.title, 200);
   if (!titulo) return { erro: "Dá um nome pra essa solicitação." };
 
-  const descricao = limitar(dados.description, 2000);
+  const descricao = limitar(dados.description, TETO_DE_TEXTO);
   const tipo = limitar(dados.demandType, 60);
   const urgencia = limitar(dados.urgency, 30);
   const prazo = /^\d{4}-\d{2}-\d{2}$/.test(dados.dueDate) ? dados.dueDate : null;
@@ -179,7 +183,7 @@ export async function comentarNaSolicitacao(
   const sessao = await lerSessaoCliente();
   if (!sessao) return { erro: "Sua sessão expirou. Entre de novo." };
   if (typeof pedidoId !== "string" || !UUID.test(pedidoId)) return { erro: "Solicitação inválida." };
-  const conteudo = limitar(typeof texto === "string" ? texto : "", 2000);
+  const conteudo = limitar(typeof texto === "string" ? texto : "", TETO_DE_TEXTO);
   if (!conteudo) return { erro: "Escreva o comentário." };
 
   const admin = createAdminClient();

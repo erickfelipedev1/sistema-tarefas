@@ -15,7 +15,6 @@ const TIPOS = [
   "Outro",
 ];
 const URGENCIAS = ["Baixa", "Média", "Alta", "Urgente"];
-const DESCRICAO_MAX = 2000;
 
 const campoClasse =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
@@ -140,14 +139,10 @@ export default function ClientRequestForm() {
           <label htmlFor="descricao" className="text-xs font-medium text-ink-muted">
             Detalhes
           </label>
-          <span className="text-xs text-ink-muted">
-            {description.length}/{DESCRICAO_MAX}
-          </span>
         </div>
         <textarea
           id="descricao"
           rows={5}
-          maxLength={DESCRICAO_MAX}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Explique com detalhes o que precisa ser feito"
