@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { avisarTarefaParaResponsaveis, enviarPush } from "@/lib/push";
+import { avisarComentarioNoCelular, avisarTarefaParaResponsaveis, enviarPush } from "@/lib/push";
 import { textoDaMensagem } from "@/lib/chat";
 import { idsMencionados } from "@/lib/mencoes";
 
@@ -248,6 +248,15 @@ export async function avisarResposta(commentId: string) {
     url: `/board?tarefa=${c.task_id}`,
     tag: `resposta-${commentId}`,
   });
+}
+
+// Depois de comentar numa tarefa: avisa no celular os responsáveis dela. O aviso
+// do sininho (type 'comment') já foi criado pelo banco (migration 0143). Só
+// quem escreveu o comentário dispara.
+export async function avisarComentario(commentId: string) {
+  const user = await usuarioAtual();
+  if (!user) return;
+  await avisarComentarioNoCelular(commentId, user.id);
 }
 
 // Depois de mencionar alguém na descrição de uma tarefa: avisa no celular. O

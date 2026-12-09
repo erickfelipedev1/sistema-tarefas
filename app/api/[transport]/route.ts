@@ -10,7 +10,7 @@ import { registrarFerramentasDoCalendario } from "@/lib/mcp-calendario";
 import { registrarFerramentasDeProjetos } from "@/lib/mcp-projetos";
 import { definirPrioridade, lerHora, lerPrioridade, PRIORIDADES } from "@/lib/mcp-prioridade-hora";
 import { carregarEquipe, prepararMencoes, resolverResponsaveis } from "@/lib/mcp-pessoas";
-import { avisarMencoesNoCelular } from "@/lib/push";
+import { avisarComentarioNoCelular, avisarMencoesNoCelular } from "@/lib/push";
 import { podeVerTudo } from "@/lib/permissions";
 import {
   resolverProjeto,
@@ -1081,6 +1081,7 @@ Erros: se nenhuma tarefa bater com o título (ou mais de uma bater), a ferrament
 
           // O aviso do sininho o banco cria; aqui vai o do celular.
           if (novo && marcacao.ids.length) await avisarMencoesNoCelular(novo.id, perfil.profileId).catch(() => {});
+          if (novo) await avisarComentarioNoCelular(novo.id, perfil.profileId).catch(() => {});
 
           const marcados = marcacao.nomes.length ? ` Marcados: ${marcacao.nomes.join(", ")}.` : "";
           const soltos = marcacao.desconhecidas.length

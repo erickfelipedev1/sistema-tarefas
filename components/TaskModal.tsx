@@ -36,7 +36,7 @@ import {
   syncComentariosWiki,
 } from "@/lib/task-wiki-sync";
 import { carregarResumos, resumoVazio, type ResumoTarefa } from "@/lib/task-resumo";
-import { avisarMencao, avisarMencaoNaDescricao, avisarResposta, avisarTarefaAtribuida } from "@/lib/actions/push";
+import { avisarComentario, avisarMencao, avisarMencaoNaDescricao, avisarResposta, avisarTarefaAtribuida } from "@/lib/actions/push";
 import PostDaTarefa from "./posts/PostDaTarefa";
 import { NOMES_DAS_REDES, ORDEM_DAS_REDES_DA_TAREFA, redesDaTarefaValidas, SO_DA_TAREFA } from "@/lib/posts";
 import { IconeDaRede } from "./ui/IconesDasRedes";
@@ -2166,6 +2166,7 @@ function ComentariosTab({
     if (!error && data) {
       if (mencoes.length > 0) avisarMencao(data.id).catch(() => {});
       if (respondeu) avisarResposta(data.id).catch(() => {});
+      avisarComentario(data.id).catch(() => {});
       setRespondendoA(null);
       setEscolhidos([]);
       const proximos = comentarios.some((cm) => cm.id === data.id)

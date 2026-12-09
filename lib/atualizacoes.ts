@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-09",
+    area: "Tarefas",
+    titulo: "Responsáveis são avisados de todo comentário novo",
+    texto: "Quem é responsável por uma tarefa agora recebe aviso (no sininho e no celular) de qualquer comentário novo nela, sem precisar ser marcado com @. Quem escreveu não recebe o próprio aviso. Pedido da Emilly.",
+  },
+  {
     data: "2026-12-07",
     area: "Clientes",
     titulo: "O agente de IA cria projetos",

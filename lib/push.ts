@@ -139,3 +139,42 @@ export async function avisarMencoesNoCelular(commentId: string, autorId: string)
     tag: `mencao-${commentId}`,
   });
 }
+
+// Comentário novo → aviso no celular dos responsáveis da tarefa. O aviso do
+// sininho (type 'comment') o banco cria (migration 0143); aqui vai o do celular,
+// uma vez só: só pra quem tem um aviso deste comentário que ainda não foi.
+export async function avisarComentarioNoCelular(commentId: string, autorId: string) {
+  const admin = createAdminClient();
+  const { data: c } = await admin
+    .from("task_comments")
+    .select("id, task_id, content, created_by")
+    .eq("id", commentId)
+    .maybeSingle();
+  if (!c || c.created_by !== autorId) return;
+  const { data: pendentes } = await admin
+    .from("user_notifications")
+    .select("id, profile_id")
+    .eq("comment_id", commentId)
+    .eq("type", "comment")
+    .is("pushed_at", null);
+  const destinatarios = (pendentes ?? []).map((n) => n.profile_id as string);
+  if (destinatarios.length === 0) return;
+  await admin
+    .from("user_notifications")
+    .update({ pushed_at: new Date().toISOString() })
+    .in(
+      "id",
+      (pendentes ?? []).map((n) => n.id as string)
+    );
+  const [{ data: tarefa }, { data: autor }] = await Promise.all([
+    admin.from("tasks").select("title").eq("id", c.task_id).maybeSingle(),
+    admin.from("profiles").select("name, username").eq("id", autorId).maybeSingle(),
+  ]);
+  const nome = autor?.name || autor?.username || "Alguém";
+  await enviarPush(destinatarios, {
+    titulo: `${nome} comentou numa tarefa sua`,
+    corpo: `${tarefa?.title ? `${tarefa.title}: ` : ""}${c.content as string}`,
+    url: `/board?tarefa=${c.task_id}`,
+    tag: `comentario-${commentId}`,
+  });
+}

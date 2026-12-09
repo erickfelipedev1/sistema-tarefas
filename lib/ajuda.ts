@@ -225,7 +225,7 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
   {
     pergunta: "Como menciono alguém?",
     resposta:
-      "Digite @ na descrição, nos comentários, no chat ou na resposta ao cliente e escolha a pessoa (ou @Todos). Quem é citado recebe aviso no sininho e no celular.",
+      "Digite @ na descrição, nos comentários, no chat ou na resposta ao cliente e escolha a pessoa (ou @Todos). Quem é citado recebe aviso no sininho e no celular. Os responsáveis pela tarefa são avisados de todo comentário novo, mesmo sem @ (menos quem escreveu).",
     palavras: ["mencionar", "@", "marcar pessoa", "avisar alguém", "todos"],
   },
   {
