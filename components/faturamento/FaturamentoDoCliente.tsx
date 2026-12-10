@@ -47,6 +47,7 @@ interface LinhaEditavel {
   detail: string;
   quantity: string;
   unit_price: string;
+  discount?: number;
 }
 
 interface ParcelaEditavel {
@@ -107,6 +108,7 @@ function rascunhoDe(f: FaturaAvancada, parcelas: ParcelaDaFatura[]): Rascunho {
       detail: i.detail ?? "",
       quantity: String(i.quantity).replace(".", ","),
       unit_price: dinheiro(i.unit_price),
+      discount: i.discount,
     })),
     desconto: dinheiro(f.discount),
     impostoPercentual: dinheiro(f.tax_percent),
@@ -673,7 +675,7 @@ function EditorDeFatura({
     const itensGravados: ItemDaFatura[] = itens.map((i) => {
       const quantity = lerValor(i.quantity);
       const unit_price = lerValor(i.unit_price);
-      return { name: i.name.trim(), detail: i.detail.trim() || null, quantity, unit_price, total: totalDoItem({ quantity, unit_price }) };
+      return { name: i.name.trim(), detail: i.detail.trim() || null, quantity, unit_price, total: totalDoItem({ quantity, unit_price }), ...(i.discount && totais.desconto > 0 ? { discount: i.discount } : {}) };
     });
     const campos = {
       description: f.description.trim(),
@@ -832,7 +834,11 @@ function EditorDeFatura({
 
         <section className="rounded-xl bg-surface-hover/60 p-3 text-sm">
           <Linha rotulo="Subtotal" valor={formatarMoeda(totais.subtotal)} />
-          {totais.desconto > 0 && <Linha rotulo="Desconto" valor={`− ${formatarMoeda(totais.desconto)}`} />}
+          {totais.desconto > 0 && (
+            <div className="text-success">
+              <Linha rotulo="Desconto" valor={`− ${formatarMoeda(totais.desconto)}`} />
+            </div>
+          )}
           {lerValor(f.impostoPercentual) > 0 && (
             <Linha
               rotulo={`${f.impostoRotulo.trim() || "Imposto"} (${f.impostoPercentual}%) ${f.impostoSomado ? "· somado" : "· incluso"}`}

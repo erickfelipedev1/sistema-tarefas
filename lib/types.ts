@@ -305,6 +305,8 @@ export type InvoiceStatus = "pending" | "paid" | "cancelled";
 // Um serviço dentro de uma fatura que veio do Relatório mensal (coluna
 // invoices.items, migration 0045) — o detalhe que o cliente vê.
 export interface InvoiceItem {
+  // Parte do desconto da fatura que é deste item (só pra mostrar na linha).
+  discount?: number;
   name: string;
   detail: string | null;
   quantity: number;

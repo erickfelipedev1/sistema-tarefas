@@ -91,8 +91,11 @@ export function FaturaAvancadaCard({
                 </span>
                 {item.detail && <span className="mt-0.5 block text-ink-muted">{item.detail}</span>}
               </span>
-              <span className="flex-shrink-0 tabular-nums text-ink">
+              <span className="flex-shrink-0 text-right tabular-nums text-ink">
                 {Number(item.unit_price) > 0 ? formatarMoeda(Number(item.total)) : "incluso"}
+                {Number(item.discount) > 0 && totais.desconto > 0 && (
+                  <span className="mt-0.5 block font-semibold text-success">− {formatarMoeda(Number(item.discount))}</span>
+                )}
               </span>
             </li>
           ))}
@@ -143,9 +146,9 @@ export function FaturaAvancadaCard({
                   <dd className="tabular-nums text-ink">{formatarMoeda(totais.subtotal)}</dd>
                 </div>
                 {totais.desconto > 0 && (
-                  <div className="flex justify-between text-ink-muted">
+                  <div className="flex justify-between text-success">
                     <dt>Desconto</dt>
-                    <dd className="tabular-nums text-ink">− {formatarMoeda(totais.desconto)}</dd>
+                    <dd className="tabular-nums">− {formatarMoeda(totais.desconto)}</dd>
                   </div>
                 )}
                 {(fatura.tax_percent ?? 0) > 0 && (

@@ -19,6 +19,7 @@ import { temaDaEmpresa, type TemaDaFatura } from "./temas";
 
 const TEXTO = "#1B1F14";
 const MUDO = "#6B7260";
+const VERDE_DESCONTO = "#0f7a4c";
 
 const pasta = path.join(process.cwd(), "lib", "pdf", "fonts");
 const pastaLogos = path.join(process.cwd(), "lib", "pdf", "logos");
@@ -301,7 +302,12 @@ function FaturaPdf({ dados }: { dados: DadosDoPdf }) {
               </View>
               <Text style={s.colQtd}>{numero(item.quantity)}</Text>
               <Text style={s.colUnit}>{item.unit_price > 0 ? moeda(item.unit_price) : "—"}</Text>
-              <Text style={[s.colTotal, { fontWeight: 700 }]}>{item.unit_price > 0 ? moeda(item.quantity * item.unit_price) : "incluso"}</Text>
+              <View style={s.colTotal}>
+                <Text style={{ fontWeight: 700 }}>{item.unit_price > 0 ? moeda(item.quantity * item.unit_price) : "incluso"}</Text>
+                {Number(item.discount) > 0 && totais.desconto > 0 && (
+                  <Text style={{ color: VERDE_DESCONTO, fontWeight: 700 }}>− {moeda(Number(item.discount))}</Text>
+                )}
+              </View>
             </View>
           ))}
 
@@ -312,8 +318,8 @@ function FaturaPdf({ dados }: { dados: DadosDoPdf }) {
             </View>
             {totais.desconto > 0 && (
               <View style={s.linhaTotal}>
-                <Text style={{ color: MUDO }}>Desconto</Text>
-                <Text>− {moeda(totais.desconto)}</Text>
+                <Text style={{ color: VERDE_DESCONTO }}>Desconto</Text>
+                <Text style={{ color: VERDE_DESCONTO }}>− {moeda(totais.desconto)}</Text>
               </View>
             )}
             {f.tax_percent > 0 && (

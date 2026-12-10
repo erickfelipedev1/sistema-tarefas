@@ -11,6 +11,9 @@ export interface ItemDaFatura {
   quantity: number;
   unit_price: number;
   total: number;
+  // Parte do desconto da fatura que é deste item: só pra mostrar na linha (a
+  // conta continua sendo a do desconto da fatura).
+  discount?: number;
 }
 
 export interface ParcelaDaFatura {
