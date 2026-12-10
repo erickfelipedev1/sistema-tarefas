@@ -14,6 +14,12 @@ export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-10",
     area: "Tarefas",
+    titulo: "Enter quebra a linha no comentário",
+    texto: "No comentário da tarefa, o Enter agora só pula de linha. Pra enviar, clique em Enviar ou aperte Ctrl+Enter.",
+  },
+  {
+    data: "2026-12-10",
+    area: "Tarefas",
     titulo: "O cliente pode trocar a própria senha",
     texto: "Na área de solicitações do cliente tem o botão Trocar senha, no alto: ele informa a senha atual e escolhe a nova, sem precisar pedir pra equipe.",
   },

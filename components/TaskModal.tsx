@@ -2199,8 +2199,17 @@ function ComentariosTab({
           </button>
         </div>
       )}
-      <form onSubmit={enviar} className="mb-3 flex gap-2">
+      <form onSubmit={enviar} className="mb-3 flex items-end gap-2">
+        {/* Enter quebra a linha; envia pelo botão ou com Ctrl+Enter. */}
         <MencaoInput
+          multilinha
+          linhas={2}
+          aoTeclar={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
           value={novoComentario}
           onChange={setNovoComentario}
           pessoas={pessoas}
