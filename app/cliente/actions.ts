@@ -7,6 +7,7 @@ import {
   apagarSessaoCliente,
   conferirSenha,
   gravarSessaoCliente,
+  hashSenha,
   lerSessaoCliente,
   normalizarUsuarioCliente,
 } from "@/lib/client-auth";
@@ -46,6 +47,38 @@ export async function entrarCliente(
 export async function sairCliente() {
   apagarSessaoCliente();
   redirect("/cliente/login");
+}
+
+// O próprio cliente troca a senha dele. Só vale para o login da sessão (o id
+// vem do cookie assinado, nunca da tela) e pede a senha atual, pra quem pegar o
+// computador aberto não conseguir tomar o acesso.
+export async function trocarMinhaSenhaCliente(
+  senhaAtual: string,
+  senhaNova: string
+): Promise<{ ok: true } | { erro: string }> {
+  const sessao = await lerSessaoCliente();
+  if (!sessao) return { erro: "Sua sessão expirou. Entre de novo." };
+  if (typeof senhaAtual !== "string" || typeof senhaNova !== "string") return { erro: "Preencha as senhas." };
+  if (senhaNova.length < 8) return { erro: "A senha nova precisa ter pelo menos 8 caracteres." };
+  if (senhaNova.length > 200) return { erro: "A senha nova pode ter até 200 caracteres." };
+  if (senhaNova === senhaAtual) return { erro: "A senha nova precisa ser diferente da atual." };
+
+  const admin = createAdminClient();
+  const { data: login } = await admin
+    .from("client_logins")
+    .select("password_hash")
+    .eq("id", sessao.loginId)
+    .maybeSingle();
+  if (!login || !(await conferirSenha(senhaAtual, login.password_hash))) {
+    return { erro: "A senha atual não confere." };
+  }
+
+  const { error } = await admin
+    .from("client_logins")
+    .update({ password_hash: await hashSenha(senhaNova) })
+    .eq("id", sessao.loginId);
+  if (error) return { erro: "Não deu pra trocar a senha. Tente de novo." };
+  return { ok: true };
 }
 
 export interface NovaSolicitacaoCliente {

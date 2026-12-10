@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-10",
+    area: "Tarefas",
+    titulo: "O cliente pode trocar a própria senha",
+    texto: "Na área de solicitações do cliente tem o botão Trocar senha, no alto: ele informa a senha atual e escolhe a nova, sem precisar pedir pra equipe.",
+  },
+  {
     data: "2026-12-09",
     area: "Tarefas",
     titulo: "Solicitação do cliente sem limite de letras",

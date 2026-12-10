@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { STATUS_OPTIONS } from "@/lib/task-options";
 import type { TaskRequestComment } from "@/lib/types";
 import ClientRequestForm from "./ClientRequestForm";
+import TrocarSenha from "./TrocarSenha";
 import SolicitacaoDoCliente from "./SolicitacaoDoCliente";
 import { Logo } from "@/components/ui/Logo";
 import { sairCliente } from "./actions";
@@ -79,14 +80,17 @@ export default async function ClientePage() {
             Peça o que precisar para a equipe e acompanhe o andamento aqui.
           </p>
         </div>
-        <form action={sairCliente}>
-          <button
-            type="submit"
-            className="rounded-lg px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
-          >
-            Sair ({sessao.username})
-          </button>
-        </form>
+        <div className="relative ml-auto flex items-center gap-1">
+          <TrocarSenha />
+          <form action={sairCliente}>
+            <button
+              type="submit"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+            >
+              Sair ({sessao.username})
+            </button>
+          </form>
+        </div>
       </header>
 
       {solicitacoesComResposta > 0 && (
