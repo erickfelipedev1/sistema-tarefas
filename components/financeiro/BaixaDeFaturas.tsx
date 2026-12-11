@@ -56,6 +56,7 @@ export default function BaixaDeFaturas({
   const router = useRouter();
   const [aba, setAba] = useState<Aba>("abertas");
   const [busca, setBusca] = useState("");
+  const [empresa, setEmpresa] = useState("");
   const [aberta, setAberta] = useState<string | null>(null);
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export default function BaixaDeFaturas({
     const termo = busca.trim().toLowerCase();
     return linhas
       .filter((l) => (aba === "abertas" ? !l.paga : aba === "pagas" ? l.paga : true))
+      .filter((l) => !empresa || l.cliente === empresa)
       .filter(
         (l) =>
           !termo ||
@@ -78,7 +80,16 @@ export default function BaixaDeFaturas({
           l.descricao.toLowerCase().includes(termo)
       )
       .sort((a, b) => (aba === "pagas" ? (b.pagoEm ?? "").localeCompare(a.pagoEm ?? "") : a.vencimento.localeCompare(b.vencimento)));
-  }, [linhas, aba, busca]);
+  }, [linhas, aba, busca, empresa]);
+
+  const empresas = useMemo(() => Array.from(new Set(linhas.map((l) => l.cliente))).sort((a, b) => a.localeCompare(b, "pt-BR")), [linhas]);
+
+  // Uma seção por empresa, em ordem alfabética; dentro dela vale a ordem da lista.
+  const grupos = useMemo(() => {
+    const mapa = new Map<string, LinhaDeBaixa[]>();
+    for (const l of visiveis) mapa.set(l.cliente, [...(mapa.get(l.cliente) ?? []), l]);
+    return Array.from(mapa, ([nome, itens]) => ({ nome, itens })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [visiveis]);
 
   async function mudar(l: LinhaDeBaixa, paga: boolean) {
     setErro(null);
@@ -121,7 +132,22 @@ export default function BaixaDeFaturas({
             </button>
           ))}
         </div>
-        <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por cliente ou nº da fatura..." />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={empresa}
+            onChange={(e) => setEmpresa(e.target.value)}
+            aria-label="Filtrar por empresa"
+            className="h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+          >
+            <option value="">Todas as empresas</option>
+            {empresas.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+          <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por cliente ou nº da fatura..." />
+        </div>
       </div>
 
       {erro && <p role="alert" className="mb-3 rounded-lg bg-danger-light px-3 py-2 text-sm text-danger">{erro}</p>}
@@ -131,15 +157,28 @@ export default function BaixaDeFaturas({
           {aba === "abertas" ? "Nenhuma fatura em aberto." : "Nada por aqui."}
         </p>
       ) : (
+        <div className="space-y-6">
+          {grupos.map((g) => {
+            const abertosDoGrupo = g.itens.filter((l) => !l.paga);
+            const totalDoGrupo = abertosDoGrupo.reduce((soma, l) => soma + l.valor, 0);
+            return (
+              <section key={g.nome} aria-label={g.nome}>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-1.5">
+                  <h2 className="text-sm font-semibold text-ink">{g.nome}</h2>
+                  <p className="text-xs text-ink-muted">
+                    {abertosDoGrupo.length > 0
+                      ? `${abertosDoGrupo.length} em aberto · ${formatarMoeda(totalDoGrupo)}`
+                      : "Nada em aberto"}
+                  </p>
+                </div>
         <ul className="space-y-2">
-          {visiveis.map((l) => {
+          {g.itens.map((l) => {
             const vencida = !l.paga && l.vencimento < hoje;
             return (
               <li key={l.chave} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink">
-                    {l.cliente}
-                    {l.numero && <span className="ml-2 text-xs font-normal text-ink-muted">Fatura {l.numero}</span>}
+                    {l.numero ? `Fatura ${l.numero}` : "Fatura"}
                     {l.parcela && <span className="ml-2 text-xs font-normal text-ink-muted">Parcela {l.parcela}</span>}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
@@ -182,6 +221,10 @@ export default function BaixaDeFaturas({
             );
           })}
         </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );
