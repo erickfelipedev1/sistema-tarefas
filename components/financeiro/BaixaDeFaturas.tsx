@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatarDataBR, formatarMoeda } from "@/lib/format";
+import { mesDaFatura } from "@/lib/faturamento-avancado";
+import { temaDaEmpresa } from "@/lib/pdf/temas";
 
 export interface DetalheDaFatura {
   itens: { name: string; detail: string | null; quantity: number; unit_price: number; total: number; discount?: number }[];
@@ -58,6 +61,9 @@ export default function BaixaDeFaturas({
   const [busca, setBusca] = useState("");
   const [empresa, setEmpresa] = useState("");
   const [aberta, setAberta] = useState<string | null>(null);
+  // Empresas e meses começam fechados; ao buscar ou filtrar por empresa, abrem sozinhos.
+  const [empresaAberta, setEmpresaAberta] = useState<Record<string, boolean>>({});
+  const [mesAberto, setMesAberto] = useState<Record<string, boolean>>({});
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [, comecar] = useTransition();
@@ -157,22 +163,107 @@ export default function BaixaDeFaturas({
           {aba === "abertas" ? "Nenhuma fatura em aberto." : "Nada por aqui."}
         </p>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {grupos.map((g) => {
+            const tema = temaDaEmpresa(g.nome);
+            const marca = tema.chave !== "now" ? tema : null;
+            const procurando = !!empresa || busca.trim() !== "";
+            const empresaEstaAberta = empresaAberta[g.nome] ?? procurando;
             const abertosDoGrupo = g.itens.filter((l) => !l.paga);
             const totalDoGrupo = abertosDoGrupo.reduce((soma, l) => soma + l.valor, 0);
+
+            // Meses do mais recente para o mais antigo.
+            const porMes = new Map<string, { rotulo: string; itens: LinhaDeBaixa[] }>();
+            for (const l of g.itens) {
+              const mes = mesDaFatura({ reference_month: l.detalhe.mes, description: l.descricao, created_at: l.vencimento });
+              const atual = porMes.get(mes.chave) ?? { rotulo: mes.rotulo, itens: [] };
+              atual.itens.push(l);
+              porMes.set(mes.chave, atual);
+            }
+            const meses = Array.from(porMes.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+            const Seta = empresaEstaAberta ? ChevronDownIcon : ChevronRightIcon;
+
             return (
-              <section key={g.nome} aria-label={g.nome}>
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-1.5">
-                  <h2 className="text-sm font-semibold text-ink">{g.nome}</h2>
-                  <p className="text-xs text-ink-muted">
-                    {abertosDoGrupo.length > 0
-                      ? `${abertosDoGrupo.length} em aberto · ${formatarMoeda(totalDoGrupo)}`
-                      : "Nada em aberto"}
-                  </p>
-                </div>
-        <ul className="space-y-2">
-          {g.itens.map((l) => {
+              <section key={g.nome} aria-label={g.nome} className="overflow-hidden rounded-xl border border-line">
+                <button
+                  type="button"
+                  onClick={() => setEmpresaAberta((v) => ({ ...v, [g.nome]: !empresaEstaAberta }))}
+                  aria-expanded={empresaEstaAberta}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+                  style={marca ? { backgroundColor: marca.faixa } : undefined}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Seta className="h-4 w-4 flex-shrink-0" style={marca ? { color: marca.detalheFaixa } : undefined} />
+                    {marca?.logo ? (
+                      <span className="flex items-center gap-3">
+                        <span
+                          className={marca.logoComBorda ? "rounded-md px-3 py-1.5" : ""}
+                          style={marca.logoComBorda ? { border: `1px solid ${marca.sobreFaixa}` } : undefined}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/marcas/${marca.logo.arquivo}`}
+                            alt={g.nome}
+                            className={marca.mostrarNome ? "rounded-lg" : ""}
+                            style={{ width: marca.logo.largura * 0.75, height: (marca.logo.largura * 0.75) / marca.logo.proporcao }}
+                          />
+                        </span>
+                        {marca.mostrarNome && (
+                          <span className="text-base font-extrabold tracking-[0.14em]" style={{ color: marca.sobreFaixa }}>
+                            {marca.marca}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span
+                        className={marca ? "text-base font-extrabold tracking-[0.14em]" : "text-sm font-semibold text-ink"}
+                        style={marca ? { color: marca.sobreFaixa } : undefined}
+                      >
+                        {marca ? marca.marca : g.nome}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex-shrink-0 text-right text-xs" style={marca ? { color: marca.detalheFaixa } : undefined}>
+                    <span className={marca ? "" : "text-ink-muted"}>
+                      {g.itens.length} {g.itens.length === 1 ? "fatura" : "faturas"}
+                      {totalDoGrupo > 0 && " · em aberto "}
+                    </span>
+                    {totalDoGrupo > 0 && (
+                      <span className={`font-semibold ${marca ? "" : "text-ink"}`} style={marca ? { color: marca.sobreFaixa } : undefined}>
+                        {formatarMoeda(totalDoGrupo)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+
+                {empresaEstaAberta && (
+                  <div className="space-y-2 bg-surface p-2.5" style={marca ? { borderTop: `3px solid ${marca.destaque}` } : undefined}>
+                    {meses.map(([chave, mes]) => {
+                      const idMes = `${g.nome}|${chave}`;
+                      const mesEstaAberto = mesAberto[idMes] ?? procurando;
+                      const totalMes = mes.itens.reduce((soma, l) => soma + l.valor, 0);
+                      const quitado = mes.itens.every((l) => l.paga);
+                      const SetaMes = mesEstaAberto ? ChevronDownIcon : ChevronRightIcon;
+                      return (
+                        <div key={chave} className="rounded-lg border border-line">
+                          <button
+                            type="button"
+                            onClick={() => setMesAberto((v) => ({ ...v, [idMes]: !mesEstaAberto }))}
+                            aria-expanded={mesEstaAberto}
+                            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-surface-hover/50"
+                          >
+                            <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                              <SetaMes className="h-3.5 w-3.5 text-ink-muted" />
+                              {mes.rotulo}
+                            </span>
+                            <span className="flex items-center gap-2">
+                              <span className="text-sm font-semibold tabular-nums text-ink">{formatarMoeda(totalMes)}</span>
+                              {quitado ? <Badge tone="success">Paga</Badge> : <Badge tone="brand">Em aberto</Badge>}
+                            </span>
+                          </button>
+                          {mesEstaAberto && (
+        <ul className="space-y-2 border-t border-line p-2.5">
+          {mes.itens.map((l) => {
             const vencida = !l.paga && l.vencimento < hoje;
             return (
               <li key={l.chave} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
@@ -221,6 +312,12 @@ export default function BaixaDeFaturas({
             );
           })}
         </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             );
           })}
