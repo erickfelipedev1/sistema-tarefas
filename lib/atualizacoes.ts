@@ -14,6 +14,12 @@ export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-11",
     area: "Sistema",
+    titulo: "Vídeo com as novidades de 4 a 11 de dezembro",
+    texto: "Um resumo em vídeo do que mudou na semana: Financeiro por empresa, anexos em duas pastas, Enter no comentário, arquivos nas atas e mais. Abre uma vez pra cada pessoa e fica guardado aqui em Atualizações.",
+  },
+  {
+    data: "2026-12-11",
+    area: "Sistema",
     titulo: "Financeiro: ver as faturas e dar baixa no pagamento",
     texto: "Quem tem a permissão de Financeiro vê no menu a tela Financeiro, com as faturas de todos os clientes, e marca cada pagamento como pago (ou desfaz). Não dá pra editar valores nem ver o resto do faturamento.",
   },

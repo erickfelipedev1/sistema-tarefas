@@ -4,13 +4,13 @@
 // (código novo = todo mundo vê de novo), os arquivos em public/novidades/ e
 // o período.
 export const VIDEO_DE_NOVIDADES = {
-  id: "novidades-2026-11-27",
+  id: "novidades-2026-12-11",
   titulo: "Novidades da semana",
-  periodo: "23 a 27 de novembro",
-  src: "/novidades/novidades-2026-11-27.mp4",
-  capa: "/novidades/novidades-2026-11-27.jpg",
+  periodo: "4 a 11 de dezembro",
+  src: "/novidades/novidades-2026-12-11.mp4",
+  capa: "/novidades/novidades-2026-12-11.jpg",
   // Último dia (fuso de Brasília) em que a janela ainda abre sozinha.
-  ate: "2026-12-11",
+  ate: "2026-12-18",
 } as const;
 
 export function videoDeNovidadesNoAr(agora = new Date()): boolean {
