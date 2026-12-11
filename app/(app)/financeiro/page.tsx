@@ -3,7 +3,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { WalletIcon } from "@/components/ui/icons";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { perfilAtual } from "@/lib/sessao";
-import BaixaDeFaturas, { type LinhaDeBaixa } from "./BaixaDeFaturas";
+import { calcularFatura, type ItemDaFatura } from "@/lib/faturamento-avancado";
+import BaixaDeFaturas, { type DetalheDaFatura, type LinhaDeBaixa } from "./BaixaDeFaturas";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function FinanceiroPage() {
   const { data: faturas } = await admin
     .from("invoices")
     .select(
-      "id, number, description, amount, due_date, status, paid_at, advanced, projects(name), invoice_installments(id, position, amount, due_date, status, paid_at)"
+      "id, number, description, amount, due_date, status, paid_at, advanced, items, discount, tax_percent, tax_label, tax_added, notes, reference_month, projects(name), invoice_installments(id, position, amount, due_date, status, paid_at)"
     )
     .in("status", ["pending", "paid"])
     .order("due_date", { ascending: true })
@@ -41,6 +42,26 @@ export default async function FinanceiroPage() {
       paid_at: string | null;
     }[]) ?? []).sort((a, b) => a.position - b.position);
 
+    const itens = ((f.items as ItemDaFatura[] | null) ?? []).filter((i) => i && typeof i.name === "string");
+    const totais = calcularFatura(itens, Number(f.discount) || 0, Number(f.tax_percent) || 0, f.tax_added === true);
+    const impostoRotulo = `${(f.tax_label as string | null) || "Imposto"} (${String(Number(f.tax_percent) || 0).replace(".", ",")}%)${
+      f.tax_added ? "" : " · incluso"
+    }`;
+    const detalhe: DetalheDaFatura = {
+      itens,
+      // Fatura antiga (sem itens): vale o valor gravado.
+      subtotal: f.advanced === true ? totais.subtotal : Number(f.amount),
+      desconto: f.advanced === true ? totais.desconto : 0,
+      imposto: Number(f.tax_percent) > 0 ? totais.imposto : 0,
+      impostoRotulo,
+      total: f.advanced === true ? totais.total : Number(f.amount),
+      observacoes: (f.notes as string | null) ?? "",
+      mes: (f.reference_month as string | null) ?? null,
+      pdf: f.advanced === true,
+      faturaId: f.id as string,
+      parcelas: parcelas.map((p) => ({ id: p.id, posicao: p.position, valor: Number(p.amount), vencimento: p.due_date, paga: p.status === "paid", pagoEm: p.paid_at })),
+    };
+
     if (parcelas.length === 0) {
       linhas.push({
         chave: `fatura-${f.id}`,
@@ -54,6 +75,7 @@ export default async function FinanceiroPage() {
         valor: Number(f.amount),
         paga: f.status === "paid",
         pagoEm: (f.paid_at as string | null) ?? null,
+        detalhe,
       });
       continue;
     }
@@ -70,6 +92,7 @@ export default async function FinanceiroPage() {
         valor: Number(p.amount),
         paga: p.status === "paid",
         pagoEm: p.paid_at,
+        detalhe,
       });
     }
   }

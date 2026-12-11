@@ -8,6 +8,20 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { formatarDataBR, formatarMoeda } from "@/lib/format";
 import { darBaixa } from "@/lib/actions/baixa-faturamento";
 
+export interface DetalheDaFatura {
+  itens: { name: string; detail: string | null; quantity: number; unit_price: number; total: number; discount?: number }[];
+  subtotal: number;
+  desconto: number;
+  imposto: number;
+  impostoRotulo: string;
+  total: number;
+  observacoes: string;
+  mes: string | null;
+  pdf: boolean;
+  faturaId: string;
+  parcelas: { id: string; posicao: number; valor: number; vencimento: string; paga: boolean; pagoEm: string | null }[];
+}
+
 export interface LinhaDeBaixa {
   chave: string;
   alvo: "parcela" | "fatura";
@@ -20,6 +34,7 @@ export interface LinhaDeBaixa {
   valor: number;
   paga: boolean;
   pagoEm: string | null;
+  detalhe: DetalheDaFatura;
 }
 
 type Aba = "abertas" | "pagas" | "todas";
@@ -28,6 +43,7 @@ export default function BaixaDeFaturas({ linhas, hoje }: { linhas: LinhaDeBaixa[
   const router = useRouter();
   const [aba, setAba] = useState<Aba>("abertas");
   const [busca, setBusca] = useState("");
+  const [aberta, setAberta] = useState<string | null>(null);
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [, comecar] = useTransition();
@@ -138,10 +154,96 @@ export default function BaixaDeFaturas({ linhas, hoje }: { linhas: LinhaDeBaixa[
                     </Button>
                   )}
                 </div>
+                <div className="w-full">
+                  <button
+                    type="button"
+                    aria-expanded={aberta === l.chave}
+                    onClick={() => setAberta((a) => (a === l.chave ? null : l.chave))}
+                    className="text-xs font-medium text-brand-forte hover:underline"
+                  >
+                    {aberta === l.chave ? "Ocultar detalhamento" : "Ver detalhamento"}
+                  </button>
+                  {aberta === l.chave && <Detalhamento d={l.detalhe} />}
+                </div>
               </li>
             );
           })}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function Detalhamento({ d }: { d: DetalheDaFatura }) {
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border border-line bg-canvas p-3 text-xs">
+      {d.mes && <p className="text-ink-muted">Referência: {d.mes.slice(5, 7)}/{d.mes.slice(0, 4)}</p>}
+      {d.itens.length > 0 && (
+        <ul className="divide-y divide-line">
+          {d.itens.map((i, k) => (
+            <li key={k} className="flex items-start justify-between gap-3 py-1.5">
+              <span className="min-w-0">
+                <span className="text-ink">
+                  {Number(i.quantity) !== 1 && `${Number(i.quantity).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} × `}
+                  {i.name}
+                </span>
+                {i.detail && <span className="mt-0.5 block text-ink-muted">{i.detail}</span>}
+              </span>
+              <span className="flex-shrink-0 text-right tabular-nums text-ink">
+                {Number(i.unit_price) > 0 ? formatarMoeda(Number(i.total)) : "incluso"}
+                {Number(i.discount) > 0 && d.desconto > 0 && (
+                  <span className="mt-0.5 block font-semibold text-success">− {formatarMoeda(Number(i.discount))}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className="ml-auto max-w-xs space-y-1">
+        <div className="flex justify-between text-ink-muted">
+          <dt>Subtotal</dt>
+          <dd className="tabular-nums text-ink">{formatarMoeda(d.subtotal)}</dd>
+        </div>
+        {d.desconto > 0 && (
+          <div className="flex justify-between text-success">
+            <dt>Desconto</dt>
+            <dd className="tabular-nums">− {formatarMoeda(d.desconto)}</dd>
+          </div>
+        )}
+        {d.imposto > 0 && (
+          <div className="flex justify-between text-ink-muted">
+            <dt>{d.impostoRotulo}</dt>
+            <dd className="tabular-nums text-ink">{formatarMoeda(d.imposto)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between border-t border-line pt-1 font-semibold text-ink">
+          <dt>Total</dt>
+          <dd className="tabular-nums">{formatarMoeda(d.total)}</dd>
+        </div>
+      </dl>
+      {d.parcelas.length > 1 && (
+        <div>
+          <p className="mb-1 font-semibold text-ink">Parcelas</p>
+          <ul className="space-y-0.5 text-ink-muted">
+            {d.parcelas.map((p) => (
+              <li key={p.id} className="flex justify-between gap-3">
+                <span>
+                  {p.posicao}ª · vence {formatarDataBR(p.vencimento)}
+                  {p.paga && p.pagoEm && ` · paga em ${formatarDataBR(p.pagoEm)}`}
+                </span>
+                <span className="tabular-nums text-ink">
+                  {formatarMoeda(p.valor)} {p.paga ? "· paga" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {d.observacoes && <p className="whitespace-pre-wrap text-ink-muted">{d.observacoes}</p>}
+      {d.pdf && (
+        <a href={`/api/faturas/${d.faturaId}/pdf`} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-brand-forte hover:underline">
+          Abrir o PDF da fatura
+        </a>
       )}
     </div>
   );
