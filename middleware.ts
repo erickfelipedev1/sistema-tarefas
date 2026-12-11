@@ -48,7 +48,10 @@ export async function middleware(request: NextRequest) {
     // Política de privacidade (o Google exige um endereço público dela).
     pathname === "/privacidade" ||
     pathname === "/cliente" ||
-    pathname.startsWith("/cliente/");
+    pathname.startsWith("/cliente/") ||
+    // Acesso do financeiro (migration 0146): login próprio, sem sessão do Supabase.
+    pathname === "/acesso-financeiro" ||
+    pathname.startsWith("/acesso-financeiro/");
   // Rotas de API (ex: /api/mcp) cuidam da própria autenticação (Bearer
   // token pessoal, no caso do MCP) — não fazem parte do fluxo de login por
   // cookie, então não podem ser redirecionadas pra /login aqui.
