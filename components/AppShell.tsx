@@ -18,6 +18,7 @@ export default function AppShell({
   currentUserId,
   verTudo = false,
   veTalentos = false,
+  veFinanceiro = false,
   userLabel,
   userName,
   userCargo,
@@ -29,6 +30,8 @@ export default function AppShell({
   verTudo?: boolean;
   // Mostra o Banco de Talentos no menu (profiles.ve_talentos, migration 0137).
   veTalentos?: boolean;
+  // Mostra o Financeiro no menu (profiles.baixa_faturamento, migration 0145).
+  veFinanceiro?: boolean;
   userLabel: string;
   userName: string | null;
   userCargo: string | null;
@@ -41,6 +44,7 @@ export default function AppShell({
     currentUserId,
     verTudo,
     veTalentos,
+    veFinanceiro,
     userLabel,
     userName,
     userCargo,

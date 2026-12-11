@@ -40,6 +40,7 @@ export default async function AppLayout({
         currentUserId={user.id}
         verTudo={verTudo}
         veTalentos={profile.ve_talentos === true}
+        veFinanceiro={profile.baixa_faturamento === true}
         userLabel={userLabel}
         userName={(profile.name as string | null) ?? null}
         avatarUrl={(profile.avatar_url as string | null) ?? null}

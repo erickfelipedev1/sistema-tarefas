@@ -51,6 +51,7 @@ const SECOES: {
     icon: (props: { className?: string }) => JSX.Element;
     // Só aparece pra quem tem a permissão (o banco também barra).
     soTalentos?: boolean;
+    soFinanceiro?: boolean;
   }[];
 }[] = [
   {
@@ -65,6 +66,7 @@ const SECOES: {
       { href: "/atualizacoes", label: "Atualizações", icon: RefreshIcon },
       { href: "/ressarcimento", label: "Ressarcimento", icon: WalletIcon },
       { href: "/talentos", label: "Banco de Talentos", icon: FileBadgeIcon, soTalentos: true },
+      { href: "/financeiro", label: "Financeiro", icon: WalletIcon, soFinanceiro: true },
       { href: "/lixeira", label: "Lixeira", icon: Trash2Icon },
     ],
   },
@@ -100,6 +102,7 @@ export default function Sidebar({
   currentUserId,
   verTudo = false,
   veTalentos = false,
+  veFinanceiro = false,
   userLabel,
   userCargo,
   userName,
@@ -112,6 +115,7 @@ export default function Sidebar({
   // projeto de todo mundo assim que é criado.
   verTudo?: boolean;
   veTalentos?: boolean;
+  veFinanceiro?: boolean;
   userLabel: string;
   userCargo: string | null;
   userName: string | null;
@@ -228,7 +232,7 @@ export default function Sidebar({
               </p>
             )}
             <div className="space-y-1">
-              {secao.itens.filter((item) => !item.soTalentos || veTalentos).map((item) => {
+              {secao.itens.filter((item) => (!item.soTalentos || veTalentos) && (!item.soFinanceiro || veFinanceiro)).map((item) => {
                 const active = pathname.startsWith(item.href);
                 const badgeCount = item.href === "/chat" ? totalUnread : 0;
                 const showBadge = badgeCount > 0;

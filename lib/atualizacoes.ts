@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-11",
+    area: "Sistema",
+    titulo: "Financeiro: ver as faturas e dar baixa no pagamento",
+    texto: "Quem tem a permissão de Financeiro vê no menu a tela Financeiro, com as faturas de todos os clientes, e marca cada pagamento como pago (ou desfaz). Não dá pra editar valores nem ver o resto do faturamento.",
+  },
+  {
     data: "2026-12-10",
     area: "Tarefas",
     titulo: "Enter quebra a linha no comentário",
