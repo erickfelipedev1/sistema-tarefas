@@ -10,7 +10,7 @@
 // (portal) e preencher "logo" (arquivo, largura em pontos, proporção
 // largura/altura).
 
-export type ChaveDoTema = "now" | "nlg" | "jornada" | "jog" | "won";
+export type ChaveDoTema = "now" | "nlg" | "jornada" | "jog" | "won" | "chloe";
 
 export interface TemaDaFatura {
   chave: ChaveDoTema;
@@ -33,6 +33,21 @@ export interface TemaDaFatura {
 }
 
 export const TEMAS: Record<ChaveDoTema, TemaDaFatura> = {
+  chloe: {
+    chave: "chloe",
+    marca: "CHLOE",
+    faixa: "#EAC0C2",
+    tabela: "#8A6424",
+    destaque: "#B8892E",
+    sobreFaixa: "#5E4116",
+    detalheFaixa: "#8A6424",
+    suave: "#FBF3F1",
+    linha: "#EBD9D4",
+    fonteTitulo: "Urbanist",
+    fonteCorpo: "Manrope",
+    // Flor de lótus dourada (sem o nome); a proporção é a da imagem cortada.
+    logo: { arquivo: "chloe.png", largura: 50, proporcao: 420 / 386 },
+  },
   now: {
     chave: "now",
     marca: "now d.gital",
@@ -121,5 +136,6 @@ export function temaDaEmpresa(nome: string): TemaDaFatura {
   if (n.includes("jornada")) return TEMAS.jornada;
   if (n.includes("jog")) return TEMAS.jog;
   if (/\bwon\b/.test(n)) return TEMAS.won;
+  if (n.includes("chloe")) return TEMAS.chloe;
   return TEMAS.now;
 }
