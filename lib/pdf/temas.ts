@@ -35,18 +35,19 @@ export interface TemaDaFatura {
 export const TEMAS: Record<ChaveDoTema, TemaDaFatura> = {
   chloe: {
     chave: "chloe",
-    marca: "CHLOE",
+    marca: "CHLOE SEMIJOIAS",
     faixa: "#EAC0C2",
     tabela: "#8A6424",
     destaque: "#B8892E",
-    sobreFaixa: "#5E4116",
+    sobreFaixa: "#9A6F1E",
     detalheFaixa: "#8A6424",
     suave: "#FBF3F1",
     linha: "#EBD9D4",
     fonteTitulo: "Urbanist",
     fonteCorpo: "Manrope",
-    // Flor de lótus dourada (sem o nome); a proporção é a da imagem cortada.
-    logo: { arquivo: "chloe.png", largura: 50, proporcao: 420 / 386 },
+    // Flor de lótus dourada (o logo não traz o nome, então ele vai escrito ao lado).
+    logo: { arquivo: "chloe.png", largura: 56, proporcao: 420 / 386 },
+    mostrarNome: true,
   },
   now: {
     chave: "now",
