@@ -13,7 +13,7 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-14",
-    area: "Arquivos",
+    area: "Clientes",
     titulo: "Envie vários arquivos de uma vez",
     texto: "Em Arquivos (e nos arquivos do cliente), o botão Enviar arquivos deixa escolher vários juntos. Eles sobem um por um, com a contagem na tela.",
   },
