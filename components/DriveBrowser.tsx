@@ -225,43 +225,52 @@ export default function DriveBrowser({
     await supabase.from("drive_folders").delete().eq("id", pasta.id);
   }
 
-  async function enviarArquivo(e: React.ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    if (!arquivo) return;
+  // Aceita vários de uma vez: vão um por um, e o que falhar não derruba o
+  // resto — os avisos saem juntos no final.
+  async function enviarArquivos(e: React.ChangeEvent<HTMLInputElement>) {
+    const campo = e.target;
+    const escolhidos = Array.from(campo.files ?? []);
+    campo.value = "";
+    if (escolhidos.length === 0) return;
 
+    setEnviando(true);
+    const falhas: string[] = [];
+    for (let i = 0; i < escolhidos.length; i++) {
+      const contador = escolhidos.length > 1 ? `${i + 1} de ${escolhidos.length}` : "";
+      setProgresso(contador ? `Enviando ${contador}...` : null);
+      const falha = await enviarUm(escolhidos[i], contador);
+      if (falha) falhas.push(falha);
+    }
+    setProgresso(null);
+    setEnviando(false);
+    if (falhas.length > 0) window.alert(falhas.join("\n\n"));
+  }
+
+  // Envia um arquivo pra pasta aberta. Devolve o aviso se não deu.
+  async function enviarUm(arquivo: File, contador: string): Promise<string | null> {
     const limiteMb = Math.round(LIMITE_DO_SUPABASE / 1024 / 1024);
     const grande = arquivo.size > LIMITE_DO_SUPABASE;
     // "Meus arquivos" é privado e o Google Drive do d.hub abre pra quem tem o
     // link: arquivo grande só vai pra lá nos Compartilhados e nos projetos.
     if (grande && owned) {
-      window.alert(
-        `"${arquivo.name}" passa de ${limiteMb} MB e não cabe em Meus arquivos (área privada). Envie em Compartilhados, que guarda arquivo grande no Google Drive do d.hub.`
-      );
-      e.target.value = "";
-      return;
+      return `"${arquivo.name}" passa de ${limiteMb} MB e não cabe em Meus arquivos (área privada). Envie em Compartilhados, que guarda arquivo grande no Google Drive do d.hub.`;
     }
-    setEnviando(true);
 
     let caminhoArquivo = "";
     let noDrive = false;
     if (grande) {
       // Passou do limite do Supabase: vai direto pro Google Drive (com progresso).
-      setProgresso("Enviando pro Google Drive... 0%");
+      const rotulo = `Enviando ${contador ? `${contador} ` : ""}pro Google Drive...`;
+      setProgresso(`${rotulo} 0%`);
       const r = await enviarAnexoParaODrive(
         arquivo,
-        (f) => setProgresso(`Enviando pro Google Drive... ${Math.round(f * 100)}%`),
+        (f) => setProgresso(`${rotulo} ${Math.round(f * 100)}%`),
         projectId
       );
-      setProgresso(null);
       if ("erro" in r) {
-        window.alert(
-          r.naoConfigurado
-            ? `"${arquivo.name}" passa de ${limiteMb} MB e o Google Drive do d.hub não está ligado. Avise o Erick.`
-            : `Não consegui enviar o arquivo: ${r.erro}`
-        );
-        setEnviando(false);
-        e.target.value = "";
-        return;
+        return r.naoConfigurado
+          ? `"${arquivo.name}" passa de ${limiteMb} MB e o Google Drive do d.hub não está ligado. Avise o Erick.`
+          : `Não consegui enviar "${arquivo.name}": ${r.erro}`;
       }
       caminhoArquivo = `${PREFIXO_DO_DRIVE}${r.id}`;
       noDrive = true;
@@ -269,12 +278,7 @@ export default function DriveBrowser({
       const prefixo = owned ? currentUserId : projectId ?? "geral";
       caminhoArquivo = `${prefixo}/${folderId ?? "raiz"}/${Date.now()}-${nomeSeguro(arquivo.name)}`;
       const { error: erroUpload } = await supabase.storage.from(bucket).upload(caminhoArquivo, arquivo);
-      if (erroUpload) {
-        window.alert(`Não consegui enviar o arquivo: ${erroUpload.message}`);
-        setEnviando(false);
-        e.target.value = "";
-        return;
-      }
+      if (erroUpload) return `Não consegui enviar "${arquivo.name}": ${erroUpload.message}`;
     }
 
     const { data, error } = await supabase
@@ -291,20 +295,22 @@ export default function DriveBrowser({
       .select()
       .single();
 
-    setEnviando(false);
-    e.target.value = "";
-    if (!error && data) {
+    if (error || !data) {
+      // O arquivo subiu mas o registro não — tira de onde ele foi pra não sobrar lixo.
+      if (noDrive) await descartarAnexoDoDrive(caminhoArquivo.slice(PREFIXO_DO_DRIVE.length)).catch(() => {});
+      else await supabase.storage.from(bucket).remove([caminhoArquivo]);
+      return `Não consegui salvar "${arquivo.name}": ${error?.message ?? "erro desconhecido"}`;
+    }
+
+    // Se a pessoa trocou de pasta durante o envio, não mistura na tela de agora.
+    if (folderIdRef.current === folderId) {
       setFiles((c) =>
         (c.some((f) => f.id === data.id) ? c : [...c, data]).sort((a, b) =>
           a.file_name.localeCompare(b.file_name)
         )
       );
-    } else {
-      // O arquivo subiu mas o registro não — tira de onde ele foi pra não sobrar lixo.
-      if (noDrive) await descartarAnexoDoDrive(caminhoArquivo.slice(PREFIXO_DO_DRIVE.length)).catch(() => {});
-      else await supabase.storage.from(bucket).remove([caminhoArquivo]);
-      window.alert(`Não consegui salvar o arquivo: ${error?.message ?? "erro desconhecido"}`);
     }
+    return null;
   }
 
   async function excluirArquivo(arquivo: DriveFile) {
@@ -375,10 +381,11 @@ export default function DriveBrowser({
           }`}
         >
           <PlusIcon className="h-3.5 w-3.5" />
-          {enviando ? progresso ?? "Enviando..." : "Enviar arquivo"}
+          {enviando ? progresso ?? "Enviando..." : "Enviar arquivos"}
           <input
             type="file"
-            onChange={enviarArquivo}
+            multiple
+            onChange={enviarArquivos}
             disabled={enviando}
             className="hidden"
           />

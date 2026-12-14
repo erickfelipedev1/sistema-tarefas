@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-14",
+    area: "Arquivos",
+    titulo: "Envie vários arquivos de uma vez",
+    texto: "Em Arquivos (e nos arquivos do cliente), o botão Enviar arquivos deixa escolher vários juntos. Eles sobem um por um, com a contagem na tela.",
+  },
+  {
+    data: "2026-12-14",
     area: "Posts",
     titulo: "Abrir a tarefa direto do post",
     texto: "No post aberto pelo Calendário de postagem (e na aba Posts do cliente), o botão Abrir tarefa leva pra tarefa que gerou o post. Aparece só nos posts criados a partir de uma tarefa.",
