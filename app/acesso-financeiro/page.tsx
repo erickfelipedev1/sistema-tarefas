@@ -3,7 +3,8 @@ import { lerSessaoFinanceiro } from "@/lib/financeiro-auth";
 import { carregarLinhasDeBaixa } from "@/lib/financeiro-dados";
 import BaixaDeFaturas from "@/components/financeiro/BaixaDeFaturas";
 import { Logo } from "@/components/ui/Logo";
-import { darBaixaFinanceiro, sairFinanceiro } from "./actions";
+import TrocarSenha from "@/components/TrocarSenhaDoPortal";
+import { darBaixaFinanceiro, sairFinanceiro, trocarSenhaFinanceiro } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +27,17 @@ export default async function AcessoFinanceiroPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Financeiro</h1>
           <p className="mt-1 text-sm text-ink-muted">As faturas emitidas. Dê baixa quando o pagamento cair.</p>
         </div>
-        <form action={sairFinanceiro}>
-          <button
-            type="submit"
-            className="rounded-lg px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
-          >
-            Sair ({sessao.username})
-          </button>
-        </form>
+        <div className="relative ml-auto flex items-center gap-1">
+          <TrocarSenha acao={trocarSenhaFinanceiro} />
+          <form action={sairFinanceiro}>
+            <button
+              type="submit"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+            >
+              Sair ({sessao.username})
+            </button>
+          </form>
+        </div>
       </header>
       <BaixaDeFaturas linhas={linhas} hoje={hoje} acao={darBaixaFinanceiro} pdfBase="/api/acesso-financeiro/faturas" />
     </main>

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { conferirSenha, normalizarUsuarioCliente } from "@/lib/client-auth";
+import { conferirSenha, hashSenha, normalizarUsuarioCliente } from "@/lib/client-auth";
 import { apagarSessaoFinanceiro, gravarSessaoFinanceiro, lerSessaoFinanceiro } from "@/lib/financeiro-auth";
 import { aplicarBaixa, type ResultadoDaBaixa } from "@/lib/baixa-core";
 
@@ -48,6 +48,46 @@ export async function entrarFinanceiro(usuario: string, senha: string): Promise<
 export async function sairFinanceiro() {
   apagarSessaoFinanceiro();
   redirect("/acesso-financeiro/login");
+}
+
+// Troca a senha do próprio login (o id vem do cookie, nunca da tela). Pede a
+// atual, e errar conta pro mesmo bloqueio da tela de entrada.
+export async function trocarSenhaFinanceiro(
+  senhaAtual: string,
+  senhaNova: string
+): Promise<{ ok: true } | { erro: string }> {
+  const sessao = await lerSessaoFinanceiro();
+  if (!sessao) return { erro: "Sua sessão expirou. Entre de novo." };
+  if (typeof senhaAtual !== "string" || typeof senhaNova !== "string") return { erro: "Preencha as senhas." };
+  if (senhaNova.length < 8) return { erro: "A senha nova precisa ter pelo menos 8 caracteres." };
+  if (senhaAtual.length > 200 || senhaNova.length > 200) return { erro: "A senha pode ter até 200 caracteres." };
+  if (senhaNova === senhaAtual) return { erro: "A senha nova precisa ser diferente da atual." };
+
+  const admin = createAdminClient();
+  const { data: login } = await admin
+    .from("financeiro_logins")
+    .select("password_hash, bloqueado_ate")
+    .eq("id", sessao.loginId)
+    .maybeSingle();
+  if (!login) return { erro: "Sua sessão expirou. Entre de novo." };
+  if (login.bloqueado_ate && Date.parse(login.bloqueado_ate) > Date.now()) {
+    return { erro: "Muitas tentativas. Espere alguns minutos e tente de novo." };
+  }
+  if (!(await conferirSenha(senhaAtual, login.password_hash))) {
+    await admin.rpc("financeiro_registrar_falha", { p_id: sessao.loginId });
+    return { erro: "A senha atual não confere." };
+  }
+
+  const novoHash = await hashSenha(senhaNova);
+  const { error } = await admin
+    .from("financeiro_logins")
+    .update({ password_hash: novoHash, falhas: 0, bloqueado_ate: null })
+    .eq("id", sessao.loginId);
+  if (error) return { erro: "Não deu pra trocar a senha. Tente de novo." };
+
+  // A senha nova derruba as sessões abertas; esta continua, com cookie novo.
+  gravarSessaoFinanceiro(sessao.loginId, novoHash);
+  return { ok: true };
 }
 
 export async function darBaixaFinanceiro(alvo: "parcela" | "fatura", id: string, paga: boolean): Promise<ResultadoDaBaixa> {

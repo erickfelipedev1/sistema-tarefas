@@ -3,13 +3,17 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CampoDeSenha } from "@/components/ui/CampoDeSenha";
-import { trocarMinhaSenhaCliente } from "./actions";
 
 const campoClasse =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15";
 
-// "Trocar senha" na área do cliente: um botão no topo que abre o formulário.
-export default function TrocarSenha() {
+// "Trocar senha" na área do cliente e no acesso do financeiro: um botão no topo
+// que abre o formulário. A ação (server action) vem de quem usa.
+export default function TrocarSenha({
+  acao,
+}: {
+  acao: (senhaAtual: string, senhaNova: string) => Promise<{ ok: true } | { erro: string }>;
+}) {
   const [aberto, setAberto] = useState(false);
   const [atual, setAtual] = useState("");
   const [nova, setNova] = useState("");
@@ -40,7 +44,7 @@ export default function TrocarSenha() {
       return;
     }
     setSalvando(true);
-    const resultado = await trocarMinhaSenhaCliente(atual, nova).catch(() => ({ erro: "Não deu pra trocar a senha. Tente de novo." }));
+    const resultado = await acao(atual, nova).catch(() => ({ erro: "Não deu pra trocar a senha. Tente de novo." }));
     setSalvando(false);
     if ("erro" in resultado) {
       setErro(resultado.erro);

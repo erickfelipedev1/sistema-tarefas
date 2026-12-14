@@ -4,10 +4,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { STATUS_OPTIONS } from "@/lib/task-options";
 import type { TaskRequestComment } from "@/lib/types";
 import ClientRequestForm from "./ClientRequestForm";
-import TrocarSenha from "./TrocarSenha";
+import TrocarSenha from "@/components/TrocarSenhaDoPortal";
 import SolicitacaoDoCliente from "./SolicitacaoDoCliente";
 import { Logo } from "@/components/ui/Logo";
-import { sairCliente } from "./actions";
+import { sairCliente, trocarMinhaSenhaCliente } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +81,7 @@ export default async function ClientePage() {
           </p>
         </div>
         <div className="relative ml-auto flex items-center gap-1">
-          <TrocarSenha />
+          <TrocarSenha acao={trocarMinhaSenhaCliente} />
           <form action={sairCliente}>
             <button
               type="submit"
