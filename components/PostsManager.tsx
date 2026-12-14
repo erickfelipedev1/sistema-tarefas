@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Post, PostCategory, PostComment, PostMedia, PostNetwork, PostStatus, Profile } from "@/lib/types";
@@ -1130,6 +1131,15 @@ export default function PostsManager({
                   </p>
                 </div>
                 <div className="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto">
+                  {/* A tarefa que gerou o post (pedido da Emilly): abre no quadro. */}
+                  {post.task_id && (
+                    <Link
+                      href={`/board?tarefa=${post.task_id}`}
+                      className="inline-flex h-8 items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                    >
+                      Abrir tarefa
+                    </Link>
+                  )}
                   {post.status === "rascunho" && (
                     <Button size="sm" onClick={() => mudarStatus(post, "enviado")}>
                       Enviar ao cliente

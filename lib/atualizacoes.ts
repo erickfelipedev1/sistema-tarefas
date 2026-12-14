@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-14",
+    area: "Posts",
+    titulo: "Abrir a tarefa direto do post",
+    texto: "No post aberto pelo Calendário de postagem (e na aba Posts do cliente), o botão Abrir tarefa leva pra tarefa que gerou o post. Aparece só nos posts criados a partir de uma tarefa.",
+  },
+  {
     data: "2026-12-11",
     area: "Sistema",
     titulo: "Vídeo com as novidades de 4 a 11 de dezembro",
