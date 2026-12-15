@@ -280,6 +280,16 @@ export default function BaixaDeFaturas({
                 <div className="flex flex-shrink-0 items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums text-ink">{formatarMoeda(l.valor)}</span>
                   {l.paga ? <Badge tone="success">Paga</Badge> : vencida ? <Badge tone="danger">Vencida</Badge> : <Badge tone="brand">Em aberto</Badge>}
+                  {l.detalhe.pdf && (
+                    <a
+                      href={`${pdfBase}/${l.detalhe.faturaId}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                    >
+                      Ver extrato (PDF)
+                    </a>
+                  )}
                   {l.paga ? (
                     <Button
                       size="sm"
