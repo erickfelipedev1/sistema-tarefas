@@ -117,6 +117,8 @@ export default function PostsManager({
   postInicial,
   novoEm,
   instagramLigado = null,
+  somentePost,
+  aoSumir,
 }: {
   projectId: string;
   projectName: string;
@@ -131,6 +133,11 @@ export default function PostsManager({
   // @usuario da conta de Instagram ligada ao cliente ("" = ligada sem nome);
   // null = não ligada (migration 0079).
   instagramLigado?: string | null;
+  // Modo popup (Calendário de postagem): mostra só este post, sem o cabeçalho,
+  // a troca lista/calendário e os outros posts. "aoSumir" avisa quando ele
+  // deixa de existir (foi excluído).
+  somentePost?: string;
+  aoSumir?: () => void;
 }) {
   const supabase = createClient();
   const [posts, setPosts] = useState<Post[]>([]);
@@ -245,6 +252,7 @@ export default function PostsManager({
   // O que a lista mostra: tudo que não é publicado + os publicados mais recentes
   // (e qualquer um que esteja aberto, em edição ou pedido por link/calendário).
   const postsDaLista = useMemo(() => {
+    if (somentePost) return posts.filter((p) => p.id === somentePost);
     const recentes = new Set(
       posts
         .filter((p) => p.status === "publicado")
@@ -260,7 +268,7 @@ export default function PostsManager({
         p.id === editando?.id ||
         p.id === postInicial
     );
-  }, [posts, publicadosVisiveis, abertos, editando, postInicial]);
+  }, [posts, publicadosVisiveis, abertos, editando, postInicial, somentePost]);
   const publicadosEscondidos = posts.length - postsDaLista.length;
 
   // Links assinados (1h) dos arquivos — o bucket é privado. Só pede os que
@@ -365,9 +373,15 @@ export default function PostsManager({
   useEffect(() => {
     if (!postInicial || carregando) return;
     setAbertos((a) => new Set(a).add(postInicial));
-    requestAnimationFrame(() => document.getElementById(`post-${postInicial}`)?.scrollIntoView({ block: "start" }));
+    if (!somentePost) requestAnimationFrame(() => document.getElementById(`post-${postInicial}`)?.scrollIntoView({ block: "start" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregando]);
+
+  // Popup: o post foi excluído (aqui ou por outra pessoa): fecha.
+  useEffect(() => {
+    if (somentePost && !carregando && !erroCarregar && !posts.some((p) => p.id === somentePost)) aoSumir?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts, carregando]);
 
   // Calendário: arrastar um post pra outro dia muda a data prevista.
   async function moverData(post: Post, novaData: string): Promise<string | null> {
@@ -790,6 +804,7 @@ export default function PostsManager({
 
   return (
     <div>
+      {(!somentePost || mostrarForm) && (
       <PageHeader
         title="Posts"
         subtitle={`Monte o post, veja o preview de cada rede e envie pro cliente comentar no portal dele.${
@@ -808,6 +823,7 @@ export default function PostsManager({
           )
         }
       />
+      )}
 
       {mostrarForm && (
         <div ref={topoDoForm} className="mb-6 scroll-mt-4 rounded-2xl border border-line bg-surface p-5">
@@ -1043,6 +1059,7 @@ export default function PostsManager({
       {erroCarregar && <p className="mb-3 text-sm text-danger">{erroCarregar}</p>}
       {avisoDaLista && <p className="mb-3 text-sm text-danger">{avisoDaLista}</p>}
 
+      {!somentePost && (
       <div className="mb-3 flex justify-end">
         <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface p-0.5" role="group" aria-label="Visualização">
           {(
@@ -1065,8 +1082,9 @@ export default function PostsManager({
           ))}
         </div>
       </div>
+      )}
 
-      {visao === "calendario" && (
+      {visao === "calendario" && !somentePost && (
         <div className="mb-4 rounded-2xl border border-line bg-surface p-3 sm:p-4">
           <CalendarioDePostagem
             posts={posts}
@@ -1238,7 +1256,7 @@ export default function PostsManager({
           </button>
         )}
 
-        {!carregando && !erroCarregar && posts.length === 0 && !mostrarForm && (
+        {!somentePost && !carregando && !erroCarregar && posts.length === 0 && !mostrarForm && (
           <div className="rounded-2xl border border-line bg-surface">
             <EmptyState
               className="py-14"

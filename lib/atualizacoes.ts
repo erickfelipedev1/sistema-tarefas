@@ -13,6 +13,12 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-15",
+    area: "Posts",
+    titulo: "Post em popup no Calendário de postagem",
+    texto: "No Calendário de postagem, clicar num post agora abre um popup com ele (preview, comentários, editar, enviar ao cliente, abrir a tarefa), sem sair do calendário. Esc ou clicar fora fecha.",
+  },
+  {
+    data: "2026-12-15",
     area: "Tarefas",
     titulo: "Histórico da tarefa",
     texto: "Na tarefa, a nova aba Histórico mostra quando ela foi solicitada e por quem, e cada mudança depois: status, responsáveis, prazo e título, com dia, hora e quem mexeu. Nas tarefas antigas aparecem só a criação, o início e a conclusão.",
