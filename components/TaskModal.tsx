@@ -4,6 +4,7 @@ import { linkDoArquivo } from "@/lib/arquivos";
 import { CopyIcon, DownloadIcon } from "@/components/ui/icons";
 import { TextoComLinks } from "@/components/ui/TextoComLinks";
 import EditorDeTexto from "@/components/EditorDeTexto";
+import HistoricoDaTarefa from "@/components/HistoricoDaTarefa";
 import { erroDeHorario } from "@/lib/horarios";
 import { LIMITE_DO_HTML, htmlParaTexto, idsDeMencoes, sanitizarHtml, textoParaHtml } from "@/lib/texto-rico";
 import { nomeSeguro } from "@/lib/nome-arquivo";
@@ -50,7 +51,7 @@ import ClientesExtrasDaTarefa from "./ClientesExtrasDaTarefa";
 import { idsMencionados, MENCAO_TODOS, nomeParaMencao, partirPorMencoes, pessoaAtiva } from "@/lib/mencoes";
 import { carregarSubprojetos, type Subprojeto } from "@/lib/subprojetos";
 
-type Aba = "detalhes" | "checklist" | "subtarefas" | "anexos" | "comentarios";
+type Aba = "detalhes" | "checklist" | "subtarefas" | "anexos" | "comentarios" | "historico";
 
 const ABAS: { key: Aba; label: string; icone: string }[] = [
   { key: "detalhes", label: "Detalhes", icone: "📋" },
@@ -58,6 +59,7 @@ const ABAS: { key: Aba; label: string; icone: string }[] = [
   { key: "subtarefas", label: "Subtarefas", icone: "🧩" },
   { key: "anexos", label: "Anexos", icone: "📎" },
   { key: "comentarios", label: "Comentários", icone: "💬" },
+  { key: "historico", label: "Histórico", icone: "🕘" },
 ];
 
 export default function TaskModal({
@@ -1177,6 +1179,7 @@ export default function TaskModal({
               pessoas={profiles}
             />
           )}
+          {aba === "historico" && current && <HistoricoDaTarefa taskId={current.id} />}
         </div>
 
         {/* Comentários ao lado dos detalhes (tela larga): cada coluna rola sozinha. */}

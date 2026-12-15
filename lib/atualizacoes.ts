@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-15",
+    area: "Tarefas",
+    titulo: "Histórico da tarefa",
+    texto: "Na tarefa, a nova aba Histórico mostra quando ela foi solicitada e por quem, e cada mudança depois: status, responsáveis, prazo e título, com dia, hora e quem mexeu. Nas tarefas antigas aparecem só a criação, o início e a conclusão.",
+  },
+  {
     data: "2026-12-14",
     area: "Clientes",
     titulo: "Envie vários arquivos de uma vez",
