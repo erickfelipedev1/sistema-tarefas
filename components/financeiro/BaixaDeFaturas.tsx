@@ -287,7 +287,7 @@ export default function BaixaDeFaturas({
                       rel="noopener noreferrer"
                       className="inline-flex h-8 items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                     >
-                      Ver extrato (PDF)
+                      Baixar boleto
                     </a>
                   )}
                   {l.paga ? (
