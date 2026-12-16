@@ -20,9 +20,9 @@ export const REGRAS_LIXO = [
 // getDay(): 1 = segunda ... 5 = sexta.
 export const ESCALA_LIXO: { dia: number; rotulo: string; nomes: string[] }[] = [
   { dia: 1, rotulo: "Segunda", nomes: ["Sabrina", "Nicolle"] },
-  // Sem ninguém: a tela mostra "A definir".
-  { dia: 2, rotulo: "Terça", nomes: [] },
-  { dia: 3, rotulo: "Quarta", nomes: ["Erick", "Gabriel"] },
+  // Dois "Gabriel" na equipe: aqui vai o nome completo do perfil.
+  { dia: 2, rotulo: "Terça", nomes: ["Manoela", "Gabriel de Oliveira"] },
+  { dia: 3, rotulo: "Quarta", nomes: ["Erick", "Gabriel Luiz"] },
   { dia: 4, rotulo: "Quinta", nomes: ["Julia", "Mariana"] },
   { dia: 5, rotulo: "Sexta", nomes: ["Ana", "Emilly", "Mayara"] },
 ];
@@ -48,14 +48,14 @@ function normalizar(s: string) {
 export type PerfilBasico = { id: string; name: string | null; username: string | null; avatar_url: string | null };
 
 // Liga o nome da escala ("Emilly") a uma conta do sistema: pelo primeiro
-// nome do perfil ou pelo começo do usuário de login ("emilly.santos").
+// nome do perfil, pelo nome completo ou pelo começo do usuário ("emilly.santos").
 // Se bater com mais de uma pessoa, devolve todas (a tela avisa).
 export function perfisDoNome(nome: string, perfis: PerfilBasico[]): PerfilBasico[] {
   const alvo = normalizar(nome);
   return perfis.filter((p) => {
     const primeiroNome = normalizar((p.name ?? "").split(/\s+/)[0] ?? "");
     const inicioUsuario = normalizar((p.username ?? "").split(/[._-]/)[0] ?? "");
-    return primeiroNome === alvo || inicioUsuario === alvo;
+    return primeiroNome === alvo || inicioUsuario === alvo || normalizar(p.name ?? "") === alvo;
   });
 }
 
