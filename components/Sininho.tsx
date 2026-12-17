@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatarRelativo } from "@/lib/format";
 import { tocarSomNotificacao } from "@/lib/som";
+import { ehEpocaDeNatal } from "@/lib/natal";
+import { chamarPapaiNoel } from "@/lib/papai-noel";
 import type { UserNotification } from "@/lib/types";
 import { BellIcon } from "./ui/icons";
 
@@ -80,11 +82,16 @@ export default function Sininho({
           // O sininho aparece em duas casas (menu e barra do celular), uma
           // sempre escondida: só a visível toca o som.
           if (botao.current && botao.current.offsetParent !== null) {
-            try {
-              tocarSomNotificacao();
-            } catch {
-              // Sem áudio liberado pelo navegador: o sininho acende do mesmo jeito.
-            }
+            const tocar = () => {
+              try {
+                tocarSomNotificacao();
+              } catch {
+                // Sem áudio liberado pelo navegador: o sininho acende do mesmo jeito.
+              }
+            };
+            // No Natal o Papai Noel vem bater no sino (lib/papai-noel.ts) e o
+            // som sai na batida.
+            if (!(ehEpocaDeNatal() && chamarPapaiNoel(botao.current, tocar))) tocar();
           }
         }
       )
