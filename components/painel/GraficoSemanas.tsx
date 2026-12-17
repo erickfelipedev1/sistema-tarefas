@@ -90,7 +90,7 @@ export default function GraficoSemanas({ dados }: { dados: { semana: string; tot
         </div>
       </div>
 
-      <details className="mt-2 text-xs text-ink-muted">
+      <details className="nao-imprime mt-2 text-xs text-ink-muted">
         <summary className="cursor-pointer hover:text-ink">Ver em tabela</summary>
         <table className="mt-2 w-full text-left">
           <thead>

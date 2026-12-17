@@ -89,7 +89,7 @@ export default function AtividadesClicaveis({
           {lista.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">Nenhuma tarefa aqui.</p>
           ) : (
-            <ul className="mt-2 grid max-h-96 gap-x-6 divide-y divide-line overflow-y-auto lg:grid-cols-2 lg:divide-y-0">
+            <ul className="mt-2 grid max-h-96 gap-x-6 divide-y divide-line overflow-y-auto print:max-h-none print:overflow-visible lg:grid-cols-2 lg:divide-y-0">
               {lista.map((t) => (
                 <li key={t.id} className="border-b border-line last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
                   <Link

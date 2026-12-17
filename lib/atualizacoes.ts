@@ -12,6 +12,12 @@ export interface Atualizacao {
 
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-12-17",
+    area: "Sistema",
+    titulo: "Exportar o Painel em PDF",
+    texto: "No Painel, o botão Exportar PDF gera um arquivo com o que está na tela, no período e na pessoa escolhidos. Na janela que abre, escolha Salvar como PDF.",
+  },
+  {
     data: "2026-12-15",
     area: "Posts",
     titulo: "Post em popup no Calendário de postagem",

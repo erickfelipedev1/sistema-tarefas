@@ -212,6 +212,34 @@
     --color-danger: 196 42 48;
     --color-cal: 26 115 232;
     --color-cal-texto: 255 255 255;
+    --color-success-light: 225 245 234;
+    --color-warning-light: 251 240 220;
+    --color-danger-light: 251 228 228;
+    --viz-atrasadas: #C42A30;
+    --viz-abertas: #C27400;
+    --viz-realizadas: #0F7A4C;
+    --viz-tarefas: #0B6FD6;
+    --viz-demandas: #B8338F;
+    --viz-serie: #4C750C;
+  }
+
+  /* Painel em PDF (components/painel): barras e selos saem com a cor, cartão
+     não é cortado no meio da folha e título comprido quebra em vez de "...". */
+  .painel-folha {
+    max-width: none;
+    padding: 0 !important;
+    /* Menor, pra caberem os cartões lado a lado como na tela. */
+    zoom: 0.75;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .painel-folha [data-mov~="card"],
+  .painel-folha li {
+    break-inside: avoid;
+  }
+  .painel-folha .truncate {
+    white-space: normal;
+    overflow: visible;
   }
 
   .nao-imprime {

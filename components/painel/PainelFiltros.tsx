@@ -1,19 +1,25 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/Button";
 
 // Período (7/30/90 dias) e — só pra quem tem "ve_tudo" — de quem é o painel.
 // O estado fica na URL (?periodo=&pessoa=), então dá pra compartilhar o link.
+// "Exportar PDF" abre a impressão do navegador ("Salvar como PDF") com o painel
+// como está na tela; a folha é ajustada em .painel-folha, no globals.css.
 export default function PainelFiltros({
   periodoAtual,
   periodos,
   pessoas,
   pessoaAtual,
+  nomeDoPdf,
 }: {
   periodoAtual: string;
   periodos: { valor: string; rotulo: string }[];
   pessoas: { id: string; nome: string }[] | null;
   pessoaAtual: string;
+  // Vira o nome do arquivo (o navegador usa o título da aba).
+  nomeDoPdf: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -25,8 +31,15 @@ export default function PainelFiltros({
     router.push(`${pathname}?${novo}`);
   }
 
+  function exportarPdf() {
+    const tituloAnterior = document.title;
+    document.title = nomeDoPdf.replace(/[\\/:*?"<>|]/g, "-");
+    window.addEventListener("afterprint", () => { document.title = tituloAnterior; }, { once: true });
+    window.print();
+  }
+
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-3">
+    <div className="nao-imprime mb-5 flex flex-wrap items-center gap-3">
       <div className="inline-flex rounded-lg border border-line bg-surface p-1" role="group" aria-label="Período">
         {periodos.map((p) => (
           <button
@@ -58,6 +71,10 @@ export default function PainelFiltros({
           ))}
         </select>
       )}
+
+      <Button variant="secondary" size="sm" onClick={exportarPdf} className="ml-auto">
+        Exportar PDF
+      </Button>
     </div>
   );
 }

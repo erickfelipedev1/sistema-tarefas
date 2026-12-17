@@ -82,8 +82,11 @@ export default function PainelView({
   return (
     // key: trocar o período ou a pessoa remonta e a entrada toca de novo.
     <Coreografia key={`${periodoChave}-${pessoaAtual}`}>
-    <main className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6 sm:py-8">
+    <main className="painel-folha mx-auto max-w-[1100px] px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader title="Painel" subtitle={subtitulo} />
+      <p className="so-imprime mb-4 text-sm text-ink">
+        {pessoaNome} · Últimos {rotuloPeriodo} · Emitido em {formatarPrazo(diaSP(new Date()))}
+      </p>
 
       <div data-mov="topo">
         <PainelFiltros
@@ -91,6 +94,7 @@ export default function PainelView({
           periodos={periodos}
           pessoas={pessoas}
           pessoaAtual={pessoaAtual}
+          nomeDoPdf={`Painel - ${pessoaNome} - ${rotuloPeriodo} - ${diaSP(new Date())}`}
         />
       </div>
 
@@ -105,7 +109,7 @@ export default function PainelView({
         <Link
           href="/regras"
           data-mov="card"
-          className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-brand-forte/40 bg-brand-light px-5 py-3 text-sm hover:border-brand-forte"
+          className="nao-imprime mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-brand-forte/40 bg-brand-light px-5 py-3 text-sm hover:border-brand-forte"
         >
           <span aria-hidden="true">🗑️</span>
           <span className="font-semibold text-ink">
@@ -119,7 +123,7 @@ export default function PainelView({
       )}
 
       {/* Faixa do topo: quem é, eficiência geral e a divisão das atividades */}
-      <section data-mov="card" className="grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1.4fr)_minmax(0,0.9fr)] lg:gap-0 lg:divide-x lg:divide-line">
+      <section data-mov="card" className="grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1.4fr)_minmax(0,0.9fr)] lg:gap-0 lg:divide-x lg:divide-line print:grid-cols-2">
         <div className="flex items-center gap-4 lg:pr-6">
           <Avatar name={pessoaNome} src={pessoaAvatar} size="md" className="!h-16 !w-16 !text-xl" />
           <div className="min-w-0">
@@ -150,7 +154,7 @@ export default function PainelView({
         />
       </section>
 
-      <section className="mt-3 grid gap-3 lg:grid-cols-3">
+      <section className="mt-3 grid gap-3 lg:grid-cols-3 print:grid-cols-3">
         <CartaoEficiencia
           eficiencia={eficiencia}
           taxaNoPrazo={painel.taxaNoPrazo}
@@ -159,15 +163,15 @@ export default function PainelView({
           concluidas={painel.concluidas}
           variacao={variacao}
         />
-        <CaixaDeEntrada itens={caixaDeEntrada} posts={postsComAjuste} nomeDe={nomeDe} className="lg:col-span-2" />
+        <CaixaDeEntrada itens={caixaDeEntrada} posts={postsComAjuste} nomeDe={nomeDe} className="lg:col-span-2 print:col-span-2" />
       </section>
 
       {otimizacoes && (
         <CartaoOtimizacoes itens={otimizacoes} nomeDe={nomeDe} rotuloPeriodo={rotuloPeriodo} />
       )}
 
-      <section className="mt-3 grid gap-3 lg:grid-cols-3">
-        <div data-mov="card" className="rounded-2xl border border-line bg-surface p-5 lg:col-span-2">
+      <section className="mt-3 grid gap-3 lg:grid-cols-3 print:grid-cols-3">
+        <div data-mov="card" className="rounded-2xl border border-line bg-surface p-5 lg:col-span-2 print:col-span-2">
           <p className="text-sm font-semibold text-ink">Concluídas por semana</p>
           <p className="mt-0.5 text-xs text-ink-muted">Últimas {semanas} semanas</p>
           <GraficoSemanas dados={painel.porSemana} />
@@ -206,7 +210,7 @@ export default function PainelView({
         </div>
       </section>
 
-      <section className="mt-3 grid gap-3 lg:grid-cols-2">
+      <section className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
         <ListaTarefas
           titulo="Atrasadas"
           vazio="Nenhuma tarefa atrasada."
@@ -409,7 +413,7 @@ function CaixaDeEntrada({
         <p className="text-sm font-semibold text-ink">
           Caixa de entrada <span className="font-normal text-ink-muted">({itens.length + posts.length})</span>
         </p>
-        <Link href="/solicitacoes" className="text-xs font-medium text-brand-forte hover:underline">
+        <Link href="/solicitacoes" className="nao-imprime text-xs font-medium text-brand-forte hover:underline">
           Ver solicitações →
         </Link>
       </div>
