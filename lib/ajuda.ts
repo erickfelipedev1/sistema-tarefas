@@ -20,7 +20,7 @@ export const PERGUNTAS: PerguntaDeAjuda[] = [
   {
     pergunta: "Excluí uma tarefa sem querer. Dá pra recuperar?",
     resposta:
-      "Dá. Tarefa excluída vai pra Lixeira (no menu) e fica lá 30 dias. Clique em Restaurar e ela volta ao quadro com comentários, checklist, anexos e horas. Passados os 30 dias, some de vez.",
+      "Dá. Tarefa excluída vai pra Lixeira (botão no alto da tela Tarefas) e fica lá 30 dias. Clique em Restaurar e ela volta ao quadro com comentários, checklist, anexos e horas. Passados os 30 dias, some de vez.",
     palavras: ["excluir", "apagar", "apaguei", "sumiu", "recuperar", "restaurar", "lixeira", "voltar tarefa"],
     link: { rotulo: "Abrir a Lixeira", href: "/lixeira" },
   },

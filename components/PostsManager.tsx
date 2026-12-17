@@ -119,6 +119,10 @@ export default function PostsManager({
   instagramLigado = null,
   somentePost,
   aoSumir,
+  soNovo = false,
+  aoCriar,
+  aoCancelar,
+  aoMudarRascunho,
 }: {
   projectId: string;
   projectName: string;
@@ -138,6 +142,13 @@ export default function PostsManager({
   // deixa de existir (foi excluído).
   somentePost?: string;
   aoSumir?: () => void;
+  // Modo popup de criação (Calendário de postagem): só o formulário de post
+  // novo, na data de "novoEm". "aoMudarRascunho" conta se já tem algo
+  // preenchido (ou subindo), pra quem abriu não fechar sem perguntar.
+  soNovo?: boolean;
+  aoCriar?: (post: Post) => void;
+  aoCancelar?: () => void;
+  aoMudarRascunho?: (temRascunho: boolean) => void;
 }) {
   const supabase = createClient();
   const [posts, setPosts] = useState<Post[]>([]);
@@ -252,6 +263,7 @@ export default function PostsManager({
   // O que a lista mostra: tudo que não é publicado + os publicados mais recentes
   // (e qualquer um que esteja aberto, em edição ou pedido por link/calendário).
   const postsDaLista = useMemo(() => {
+    if (soNovo) return [];
     if (somentePost) return posts.filter((p) => p.id === somentePost);
     const recentes = new Set(
       posts
@@ -268,7 +280,7 @@ export default function PostsManager({
         p.id === editando?.id ||
         p.id === postInicial
     );
-  }, [posts, publicadosVisiveis, abertos, editando, postInicial, somentePost]);
+  }, [posts, publicadosVisiveis, abertos, editando, postInicial, somentePost, soNovo]);
   const publicadosEscondidos = posts.length - postsDaLista.length;
 
   // Links assinados (1h) dos arquivos — o bucket é privado. Só pede os que
@@ -368,6 +380,13 @@ export default function PostsManager({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const temRascunho =
+    mostrarForm && (legenda.trim() !== "" || itens.length > 0 || capa !== null || salvando !== null);
+  useEffect(() => {
+    aoMudarRascunho?.(temRascunho);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [temRascunho]);
 
   // Veio do calendário com um post pra abrir: espera a lista carregar.
   useEffect(() => {
@@ -741,6 +760,7 @@ export default function PostsManager({
     setPosts((atual) => ordenar(atual.some((p) => p.id === post.id) ? atual.map((p) => (p.id === post.id ? post : p)) : [post, ...atual]));
     setSalvando(null);
     fecharForm();
+    if (soNovo) aoCriar?.(post);
   }
 
   // ---------- Ações da lista ----------
@@ -804,7 +824,7 @@ export default function PostsManager({
 
   return (
     <div>
-      {(!somentePost || mostrarForm) && (
+      {!soNovo && (!somentePost || mostrarForm) && (
       <PageHeader
         title="Posts"
         subtitle={`Monte o post, veja o preview de cada rede e envie pro cliente comentar no portal dele.${
@@ -1026,6 +1046,11 @@ export default function PostsManager({
             {erroForm && <p className="text-sm text-danger">{erroForm}</p>}
             {salvando && <p className="text-sm text-ink-muted">{salvando}</p>}
             <div className="flex flex-wrap justify-end gap-2">
+              {soNovo && (
+                <Button variant="ghost" onClick={aoCancelar} disabled={salvando !== null}>
+                  Cancelar
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => salvar(false)} disabled={salvando !== null}>
                 {editado && editado.status !== "rascunho" ? "Salvar alterações" : "Salvar rascunho"}
               </Button>
@@ -1059,7 +1084,7 @@ export default function PostsManager({
       {erroCarregar && <p className="mb-3 text-sm text-danger">{erroCarregar}</p>}
       {avisoDaLista && <p className="mb-3 text-sm text-danger">{avisoDaLista}</p>}
 
-      {!somentePost && (
+      {!somentePost && !soNovo && (
       <div className="mb-3 flex justify-end">
         <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface p-0.5" role="group" aria-label="Visualização">
           {(
@@ -1084,7 +1109,7 @@ export default function PostsManager({
       </div>
       )}
 
-      {visao === "calendario" && !somentePost && (
+      {visao === "calendario" && !somentePost && !soNovo && (
         <div className="mb-4 rounded-2xl border border-line bg-surface p-3 sm:p-4">
           <CalendarioDePostagem
             posts={posts}
@@ -1105,7 +1130,7 @@ export default function PostsManager({
         </div>
       )}
 
-      <div className={`space-y-2.5 ${visao === "calendario" ? "hidden" : ""}`}>
+      <div className={`space-y-2.5 ${visao === "calendario" || soNovo ? "hidden" : ""}`}>
         {postsDaLista.map((post) => {
           const falas = comentarios.filter((c) => c.post_id === post.id);
           const autor = profiles.find((p) => p.id === post.created_by);

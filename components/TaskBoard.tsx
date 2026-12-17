@@ -863,6 +863,16 @@ export default function TaskBoard({
                   </select>
                 )}
                 <SeletorDeVisao visao={visao} aoTrocar={escolherVisao} />
+                {allProjects && (
+                  <Link
+                    href="/lixeira"
+                    title="Tarefas excluídas nos últimos 30 dias"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+                  >
+                    <Trash2Icon className="h-4 w-4" />
+                    Lixeira
+                  </Link>
+                )}
                 <Button onClick={abrirCriar}>
                   <PlusIcon className="h-4 w-4" />
                   Nova tarefa

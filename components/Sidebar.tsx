@@ -26,6 +26,7 @@ import {
   ListChecksIcon,
   MessageCircleIcon,
   MoonIcon,
+  NewspaperIcon,
   WalletIcon,
   RefreshIcon,
   SendIcon,
@@ -34,7 +35,6 @@ import {
   UsersIcon,
   SunIcon,
   TargetIcon,
-  Trash2Icon,
 } from "./ui/icons";
 import { useNotifications } from "@/lib/notifications";
 import { CHAVE_VISTO, ULTIMA_ATUALIZACAO } from "@/lib/atualizacoes";
@@ -62,12 +62,12 @@ const SECOES: {
       { href: "/board", label: "Tarefas", icon: ClipboardListIcon },
       { href: "/calendario", label: "Calendário", icon: CalendarIcon },
       { href: "/wiki", label: "Wiki", icon: BookOpenIcon },
+      { href: "/newsletter", label: "Newsletter", icon: NewspaperIcon },
       { href: "/agente", label: "Agente de IA", icon: BotIcon },
       { href: "/atualizacoes", label: "Atualizações", icon: RefreshIcon },
       { href: "/ressarcimento", label: "Ressarcimento", icon: WalletIcon },
       { href: "/talentos", label: "Banco de Talentos", icon: FileBadgeIcon, soTalentos: true },
       { href: "/financeiro", label: "Financeiro", icon: WalletIcon, soFinanceiro: true },
-      { href: "/lixeira", label: "Lixeira", icon: Trash2Icon },
     ],
   },
   {
@@ -233,7 +233,9 @@ export default function Sidebar({
             )}
             <div className="space-y-1">
               {secao.itens.filter((item) => (!item.soTalentos || veTalentos) && (!item.soFinanceiro || veFinanceiro)).map((item) => {
-                const active = pathname.startsWith(item.href);
+                // A Lixeira fica dentro de Tarefas: o menu segue marcado lá.
+                const active =
+                  pathname.startsWith(item.href) || (item.href === "/board" && pathname.startsWith("/lixeira"));
                 const badgeCount = item.href === "/chat" ? totalUnread : 0;
                 const showBadge = badgeCount > 0;
                 const Icon = item.icon;

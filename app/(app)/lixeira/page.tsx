@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Trash2Icon } from "@/components/ui/icons";
+import { ChevronLeftIcon, Trash2Icon } from "@/components/ui/icons";
 import Coreografia from "@/components/movimento/Coreografia";
 import LixeiraView, { type TarefaNaLixeira } from "@/components/LixeiraView";
 import { clienteDaRequisicao, usuarioAtual } from "@/lib/sessao";
@@ -8,7 +9,8 @@ import { clienteDaRequisicao, usuarioAtual } from "@/lib/sessao";
 export const dynamic = "force-dynamic";
 
 // Lixeira de tarefas (migration 0094): o que foi excluído fica aqui 30 dias
-// e pode ser restaurado, com comentários, checklist, anexos e horas.
+// e pode ser restaurado, com comentários, checklist, anexos e horas. Abre pelo
+// botão Lixeira da tela Tarefas.
 export default async function LixeiraPage() {
   const user = await usuarioAtual();
   if (!user) redirect("/login");
@@ -45,6 +47,14 @@ export default async function LixeiraPage() {
   return (
     <Coreografia>
       <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+        <Link
+          href="/board"
+          data-mov="topo"
+          className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
+        >
+          <ChevronLeftIcon className="h-4 w-4" />
+          Tarefas
+        </Link>
         <PageHeader
           icon={<Trash2Icon className="h-8 w-8" />}
           title="Lixeira"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Post, Profile } from "@/lib/types";
 import { BUCKET_DOS_POSTS, capaValida, ehDoDrive, linksDeExibicao, midiasValidas } from "@/lib/posts";
@@ -22,8 +21,8 @@ function arrumar(post: Post, nomes: Map<string, string>): PostNoCalendario {
 
 // Tela "Calendário de postagem": os posts de todos os clientes por data
 // prevista. Clicar num post abre o popup dele (PostEmPopup), sem sair da tela;
-// clicar num dia vazio pergunta de qual cliente é o post novo; arrastar muda a
-// data prevista.
+// clicar num dia vazio pergunta de qual cliente é e abre o formulário do post
+// novo também em popup; arrastar muda a data prevista.
 export default function PostagensView({
   postsIniciais,
   clientes,
@@ -40,13 +39,13 @@ export default function PostagensView({
   instagramDosClientes: Record<string, string>;
 }) {
   const supabase = createClient();
-  const router = useRouter();
   const nomes = useMemo(() => new Map(clientes.map((c) => [c.id, c.name])), [clientes]);
   const [posts, setPosts] = useState<PostNoCalendario[]>(() => postsIniciais.map((p) => arrumar(p, nomes)));
   const [links, setLinks] = useState<Record<string, string>>({});
   const [postAberto, setPostAberto] = useState<PostNoCalendario | null>(null);
   const [diaNovo, setDiaNovo] = useState<string | null>(null);
   const [clienteDoNovo, setClienteDoNovo] = useState("");
+  const [criando, setCriando] = useState<{ projectId: string; dia: string } | null>(null);
   const [mesNaTela, setMesNaTela] = useState(() => {
     const h = new Date();
     return { ano: h.getFullYear(), mes: h.getMonth() };
@@ -156,6 +155,27 @@ export default function PostagensView({
         />
       )}
 
+      {criando && (
+        <PostEmPopup
+          novoEm={criando.dia}
+          projectId={criando.projectId}
+          clienteNome={nomes.get(criando.projectId) ?? "Cliente"}
+          instagramLigado={instagramDosClientes[criando.projectId] ?? null}
+          currentUserId={usuario.id}
+          currentUserLabel={usuario.label}
+          souLider={usuario.souLider}
+          profiles={profiles}
+          aoCriar={(post) => {
+            // Entra no calendário na hora e o popup passa a mostrar o post salvo.
+            const novo = arrumar(post, nomes);
+            setPosts((atual) => (atual.some((p) => p.id === novo.id) ? atual : [...atual, novo]));
+            setCriando(null);
+            setPostAberto(novo);
+          }}
+          aoFechar={() => setCriando(null)}
+        />
+      )}
+
       {diaNovo && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-navy/50 p-4"
@@ -191,7 +211,10 @@ export default function PostagensView({
               <Button
                 size="sm"
                 disabled={!clienteDoNovo}
-                onClick={() => router.push(`/projetos/${clienteDoNovo}?aba=posts&novo=${diaNovo}`)}
+                onClick={() => {
+                  setCriando({ projectId: clienteDoNovo, dia: diaNovo });
+                  setDiaNovo(null);
+                }}
               >
                 Criar post
               </Button>

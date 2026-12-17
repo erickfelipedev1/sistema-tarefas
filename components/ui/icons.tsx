@@ -276,6 +276,15 @@ export const BellIcon = createIcon(
   </>
 );
 
+export const NewspaperIcon = createIcon(
+  "NewspaperIcon",
+  <>
+    <path d="M4 5h12v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5Z" />
+    <path d="M16 9h4v9a2 2 0 0 1-4 0" />
+    <path d="M7.5 9h5M7.5 12.5h5M7.5 16h3" />
+  </>
+);
+
 export const SunIcon = createIcon(
   "SunIcon",
   <>

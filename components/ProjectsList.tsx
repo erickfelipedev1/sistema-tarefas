@@ -84,7 +84,6 @@ export default function ProjectsList({
   const [verArquivados, setVerArquivados] = useState(false);
   const totalArquivados = projects.filter(estaArquivado).length;
   const [responsavelFiltro, setResponsavelFiltro] = useState("");
-  const [dataFiltro, setDataFiltro] = useState("");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("recentes");
   // Cliente com a janela de responsáveis aberta.
   const [editandoResponsaveis, setEditandoResponsaveis] = useState<Project | null>(null);
@@ -155,9 +154,6 @@ export default function ProjectsList({
       ) {
         return false;
       }
-      if (dataFiltro && project.created_at.slice(0, 10) !== dataFiltro) {
-        return false;
-      }
       return true;
     });
 
@@ -168,7 +164,7 @@ export default function ProjectsList({
           ? b.created_at.localeCompare(a.created_at)
           : a.created_at.localeCompare(b.created_at)
     );
-  }, [projects, busca, responsavelFiltro, dataFiltro, ordenacao, perfilPorId, verArquivados]);
+  }, [projects, busca, responsavelFiltro, ordenacao, perfilPorId, verArquivados]);
 
   // Com algum cliente em pacote, a lista vira um bloco por pacote (na ordem
   // dos pacotes) e, por último, os clientes sem pacote. Dentro de cada bloco
@@ -196,12 +192,11 @@ export default function ProjectsList({
   }, [projetosFiltrados, pacotes]);
 
   const temFiltroAtivo =
-    busca.trim() !== "" || responsavelFiltro !== "" || dataFiltro !== "";
+    busca.trim() !== "" || responsavelFiltro !== "";
 
   function limparFiltros() {
     setBusca("");
     setResponsavelFiltro("");
-    setDataFiltro("");
   }
 
   useEffect(() => {
@@ -417,12 +412,6 @@ Pra só tirar da lista, use "Marcar como inativo".`
             </option>
           ))}
         </select>
-        <input
-          type="date"
-          value={dataFiltro}
-          onChange={(e) => setDataFiltro(e.target.value)}
-          className="h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-        />
         <select
           value={ordenacao}
           onChange={(e) => trocarOrdenacao(e.target.value as Ordenacao)}

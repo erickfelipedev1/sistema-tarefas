@@ -13,6 +13,24 @@ export interface Atualizacao {
 export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-17",
+    area: "Posts",
+    titulo: "Criar post em popup no Calendário de postagem",
+    texto: "No Calendário de postagem, clique num dia, escolha o cliente e o formulário do post abre ali mesmo, num popup, sem ir pra tela do cliente. Depois de salvar, o post já aparece no calendário.",
+  },
+  {
+    data: "2026-12-17",
+    area: "Tarefas",
+    titulo: "Lixeira dentro de Tarefas",
+    texto: "A Lixeira saiu do menu e agora abre pelo botão Lixeira, no alto da tela Tarefas. Continua guardando as tarefas excluídas por 30 dias.",
+  },
+  {
+    data: "2026-12-17",
+    area: "Sistema",
+    titulo: "Newsletter de marketing digital",
+    texto: "O menu ganhou a Newsletter, com as últimas notícias de marketing digital dos principais portais. Dá pra filtrar por tema (redes sociais, anúncios, IA, SEO) e a matéria abre no site de origem. Atualiza sozinha a cada 30 minutos.",
+  },
+  {
+    data: "2026-12-17",
     area: "Sistema",
     titulo: "Exportar o Painel em PDF",
     texto: "No Painel, o botão Exportar PDF gera um arquivo com o que está na tela, no período e na pessoa escolhidos. Na janela que abre, escolha Salvar como PDF.",
