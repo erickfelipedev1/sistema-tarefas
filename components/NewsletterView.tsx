@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { TEMAS, type Noticia, type TemaDaNoticia } from "@/lib/noticias-temas";
+import type { Noticia, Tema } from "@/lib/noticias-temas";
 
 const POR_VEZ = 25;
 const FUSO = "America/Sao_Paulo";
@@ -14,17 +14,19 @@ const hora = (iso: string) =>
 // Lista da Newsletter: três destaques com capa e o resto agrupado por dia. A
 // matéria abre no portal, em outra aba.
 export default function NewsletterView({
+  temas,
   noticias,
   buscadoEm,
   hoje,
   ontem,
 }: {
+  temas: Tema[];
   noticias: Noticia[];
   buscadoEm: string;
   hoje: string; // AAAA-MM-DD
   ontem: string;
 }) {
-  const [tema, setTema] = useState<TemaDaNoticia | null>(null);
+  const [tema, setTema] = useState<string | null>(null);
   const [limite, setLimite] = useState(POR_VEZ);
   // Capa que o portal não deixou carregar: a notícia segue sem imagem.
   const [semCapa, setSemCapa] = useState<string[]>([]);
@@ -56,7 +58,11 @@ export default function NewsletterView({
     return `${d.slice(8)}/${d.slice(5, 7)}`;
   };
 
-  function escolher(novo: TemaDaNoticia | null) {
+  function tirarCapa(link: string) {
+    setSemCapa((s) => (s.includes(link) ? s : [...s, link]));
+  }
+
+  function escolher(novo: string | null) {
     setTema(novo);
     setLimite(POR_VEZ);
   }
@@ -64,7 +70,7 @@ export default function NewsletterView({
   return (
     <>
       <div data-mov="topo" className="mb-5 flex flex-wrap items-center gap-2">
-        {[{ id: null, rotulo: "Todas" }, ...TEMAS].map((t) => (
+        {[{ id: null, rotulo: "Todas" }, ...temas].map((t) => (
           <button
             key={t.id ?? "todas"}
             type="button"
@@ -100,7 +106,12 @@ export default function NewsletterView({
                 alt=""
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                onError={() => setSemCapa((s) => (s.includes(n.link) ? s : [...s, n.link]))}
+                onError={() => tirarCapa(n.link)}
+                // A capa pode ter falhado antes de o React assumir a página,
+                // e aí o onError não dispara.
+                ref={(img) => {
+                  if (img?.complete && img.naturalWidth === 0) tirarCapa(n.link);
+                }}
                 className="aspect-video w-full bg-surface-hover object-cover"
               />
               <span className="flex flex-1 flex-col p-4">
@@ -135,7 +146,7 @@ export default function NewsletterView({
                   <span className="mt-1 block text-xs text-ink-muted">
                     <span className="font-medium text-brand-forte">{n.fonte}</span> · {hora(n.publicadaEm)}
                     {" · "}
-                    {TEMAS.filter((t) => n.temas.includes(t.id)).map((t) => t.rotulo).join(", ")}
+                    {temas.filter((t) => n.temas.includes(t.id)).map((t) => t.rotulo).join(", ")}
                   </span>
                 </a>
               </li>

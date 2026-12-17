@@ -26,8 +26,8 @@ export const ATUALIZACOES: Atualizacao[] = [
   {
     data: "2026-12-17",
     area: "Sistema",
-    titulo: "Newsletter de marketing digital",
-    texto: "O menu ganhou a Newsletter, com as últimas notícias de marketing digital dos principais portais. Dá pra filtrar por tema (redes sociais, anúncios, IA, SEO) e a matéria abre no site de origem. Atualiza sozinha a cada 30 minutos.",
+    titulo: "Newsletter: marketing digital, comex e mercado financeiro",
+    texto: "O menu ganhou a Newsletter, com as últimas notícias dos principais portais em três abas: Marketing digital, Comex e Mercado financeiro. Dá pra filtrar por tema dentro de cada uma e a matéria abre no site de origem. Atualiza sozinha a cada 30 minutos.",
   },
   {
     data: "2026-12-17",
